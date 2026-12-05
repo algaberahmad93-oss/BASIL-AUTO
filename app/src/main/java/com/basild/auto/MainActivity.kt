@@ -1,6 +1,7 @@
 package com.basild.auto
 
 import android.Manifest
+import android.os.Build
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -52,6 +53,8 @@ class MainActivity : Activity(), LocationListener {
     private var mapOpen = false
     private var lastLocation: Location? = null
     private var lastRemoteUpdate = 0L
+    private var obdSocket: android.bluetooth.BluetoothSocket? = null
+    @Volatile private var obdRunning = false
     private var themeIndex = 0
     private var speedStyle = 1
     private var youtubeScale = 72
@@ -140,6 +143,7 @@ class MainActivity : Activity(), LocationListener {
         top.addView(wifiStatusText, LinearLayout.LayoutParams(dp(68), dp(36)).apply { marginStart = dp(5) })
         bluetoothStatusText = textButton("Bluetooth") { openSystemSettings(SettingsPanel.BLUETOOTH) }
         top.addView(bluetoothStatusText, LinearLayout.LayoutParams(dp(88), dp(36)).apply { marginStart = dp(5) })
+        top.addView(textButton("OBD") { chooseObdDevice() }, LinearLayout.LayoutParams(dp(52), dp(36)).apply { marginStart = dp(5) })
         top.addView(textButton("▶") { toggleYouTube() }, LinearLayout.LayoutParams(dp(42), dp(36)).apply { marginStart = dp(5) })
         top.addView(textButton("Maps") { openMaps() }, LinearLayout.LayoutParams(dp(55), dp(36)).apply { marginStart = dp(5) })
         val brand = TextView(this).apply {
@@ -403,6 +407,93 @@ class MainActivity : Activity(), LocationListener {
                 if (prayerResult != null && ::prayerBodyText.isInitialized) prayerBodyText.text = prayerResult
                 if (weatherResult == null && ::weatherText.isInitialized) weatherText.text = "تعذر تحديث الطقس — تحقق من الإنترنت"
                 if (prayerResult == null && ::prayerBodyText.isInitialized) prayerBodyText.text = "تعذر تحديث المواقيت — تحقق من الإنترنت"
+            }
+        }.start()
+    }
+
+    private fun chooseObdDevice() {
+        if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf("android.permission.BLUETOOTH_CONNECT"), 202)
+            Toast.makeText(this, "اسمح بالوصول إلى Bluetooth ثم اضغط OBD مجدداً", Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            val adapter = android.bluetooth.BluetoothAdapter.getDefaultAdapter()
+            if (adapter == null || !adapter.isEnabled) {
+                Toast.makeText(this, "فعّل Bluetooth أولاً", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val devices = adapter.bondedDevices.toList()
+            if (devices.isEmpty()) {
+                Toast.makeText(this, "اقرن محول OBD-II من إعدادات Bluetooth أولاً", Toast.LENGTH_LONG).show()
+                return
+            }
+            val labels = devices.map { it.name + "  (" + it.address + ")" }.toTypedArray()
+            AlertDialog.Builder(this).setTitle("اختر محول OBD-II المقترن")
+                .setItems(labels) { _, which -> connectObd(devices[which]) }
+                .setNegativeButton("إلغاء", null).show()
+        } catch (_: SecurityException) {
+            Toast.makeText(this, "إذن Bluetooth غير متاح", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun connectObd(device: android.bluetooth.BluetoothDevice) {
+        obdRunning = false
+        try { obdSocket?.close() } catch (_: Exception) { }
+        rightDial.setValueText("LINK")
+        Thread {
+            var socket: android.bluetooth.BluetoothSocket? = null
+            try {
+                val uuid = java.util.UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+                socket = device.createRfcommSocketToServiceRecord(uuid)
+                socket.connect()
+                obdSocket = socket
+                obdRunning = true
+                val stream = socket.inputStream
+                val output = socket.outputStream
+                fun command(value: String): String {
+                    output.write((value + "\r").toByteArray(Charsets.US_ASCII))
+                    output.flush()
+                    val response = StringBuilder()
+                    val deadline = System.currentTimeMillis() + 2500L
+                    while (System.currentTimeMillis() < deadline && obdRunning) {
+                        while (stream.available() > 0) {
+                            val ch = stream.read()
+                            if (ch == 62) return response.toString()
+                            if (ch >= 0) response.append(ch.toChar())
+                        }
+                        Thread.sleep(25)
+                    }
+                    return response.toString()
+                }
+                command("ATZ")
+                command("ATE0")
+                command("ATL0")
+                command("ATS0")
+                command("ATH0")
+                command("ATSP0")
+                runOnUiThread { if (::rightDial.isInitialized) rightDial.setValueText("OBD OK") }
+                while (obdRunning && socket.isConnected) {
+                    val response = command("010C").replace(" ", "").replace("\r", "").replace("\n", "").uppercase(Locale.US)
+                    val match = Regex("410C([0-9A-F]{4})").find(response)
+                    if (match != null) {
+                        val bytes = match.groupValues[1]
+                        val rpm = ((bytes.substring(0, 2).toInt(16) * 256) + bytes.substring(2, 4).toInt(16)) / 4
+                        runOnUiThread { if (::rightDial.isInitialized) rightDial.setValueText(rpm.toString()) }
+                    } else if (response.contains("NODATA") || response.contains("UNABLE")) {
+                        runOnUiThread { if (::rightDial.isInitialized) rightDial.setValueText("--") }
+                    }
+                    Thread.sleep(250)
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    if (::rightDial.isInitialized) rightDial.setValueText("--")
+                    Toast.makeText(this, "تعذر الاتصال. تحقق من توافق محول OBD-II", Toast.LENGTH_LONG).show()
+                }
+            } finally {
+                obdRunning = false
+                try { socket?.close() } catch (_: Exception) { }
+                if (obdSocket === socket) obdSocket = null
             }
         }.start()
     }
@@ -796,6 +887,9 @@ class MainActivity : Activity(), LocationListener {
     override fun onDestroy() {
         handler.removeCallbacks(refreshTask)
         try { locationManager.removeUpdates(this) } catch (_: Exception) { }
+        obdRunning = false
+        try { obdSocket?.close() } catch (_: Exception) { }
+        obdSocket = null
         youtubeWebView?.apply { stopLoading(); loadUrl("about:blank"); destroy() }
         mapWebView?.apply { stopLoading(); loadUrl("about:blank"); destroy() }
         youtubeWebView = null
