@@ -90,6 +90,8 @@ textarea{height:120px}
 .ytbar{height:48px;display:flex;align-items:center;gap:10px;padding:6px 12px;background:#101923;border-bottom:1px solid #344556}
 .ytbar strong{flex:1;font-size:15px}
 #ytframe{border:0;width:100%;height:calc(100% - 48px);background:#000}
+/* Car graphic removed from the driving interface; keep its internal layout nodes hidden for compatibility. */
+#car,#shadow{display:none!important;visibility:hidden!important}
 </style>
 </head>
 <body>
@@ -139,13 +141,9 @@ textarea{height:120px}
  <h2>الطقس فوق الصورة</h2><div class="th" id="fxl"></div>
  <h2>صور الطبيعة الخاصة بك</h2><div class="th"><button onclick="pickSlot('u1')">📷 جبال</button><button onclick="pickSlot('u2')">📷 ثلج</button><button onclick="pickSlot('u3')">📷 ربيع</button></div>
  <p class="note">اختر صورة طريق حقيقية لكل ثيم. تُحفظ على جهازك.</p>
- <h2>عناصر مشهد القيادة</h2>
- <button class="btn" id="carToggle" style="width:100%;margin:6px 0" onclick="toggleCar()"></button>
+ <h2>خطوط الطريق</h2>
  <button class="btn" id="linesToggle" style="width:100%;margin:6px 0" onclick="toggleLines()"></button>
- <p class="note">يمكن إخفاء السيارة وخطوط الطريق كلٌّ على حدة، وتُحفظ اختياراتك تلقائياً.</p>
- <h2>ضبط السيارة على الأرض</h2>
- <div class="row"><label>الحجم</label><input type="range" min="50" max="150" id="rcs" oninput="st.cs=+this.value;save()"></div>
- <div class="row"><label>الرفع</label><input type="range" min="-20" max="20" id="rcy" oninput="st.cy=+this.value;save()"></div>
+ <p class="note">يمكن إظهار خطوط الطريق أو إخفاؤها بشكل مستقل.</p>
  <button class="btn" style="margin-top:16px;width:100%" onclick="resetAll()">↺ استعادة الإعدادات الافتراضية</button>
 </div></div>
 
@@ -372,7 +370,7 @@ function pickAudio(i){pickFile('audio/*',function(file){if(file.size>1800000){to
 
 /* settings UI */
 function mkb(t,sel,fn){var b=document.createElement('button');b.textContent=t;if(sel)b.className='sel';b.onclick=fn;return b}
-function renderThemes(){var l=$('thl');l.innerHTML='';$('rcs').value=st.cs;$('rcy').value=st.cy;$('carToggle').textContent=(st.showCar?'☑':'☐')+' عرض السيارة';$('linesToggle').textContent=(st.showLines?'☑':'☐')+' عرض خطوط الطريق';
+function renderThemes(){var l=$('thl');l.innerHTML='';$('linesToggle').textContent=(st.showLines?'☑':'☐')+' عرض خطوط الطريق';
  l.appendChild(mkb('🤖 ذكاء صناعي',st.th==='ai',function(){st.th='ai';save();renderThemes()}));
  Object.keys(TH).forEach(function(k){var T=TH[k],miss=T.slot&&!(IM[T.img]&&IM[T.img].naturalWidth);
   l.appendChild(mkb(T.n+(miss?' ＋ أضف صورة':''),k===st.th,function(){if(miss){pickSlot(T.img);return}st.th=k;save();renderThemes()}))});
