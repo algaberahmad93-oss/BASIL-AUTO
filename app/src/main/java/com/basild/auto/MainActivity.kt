@@ -237,55 +237,67 @@ class MainActivity : Activity(), LocationListener {
         infoRow.addView(prayerPanel, LinearLayout.LayoutParams(0, dp(53), 1.2f))
         dashboard.addView(infoRow, LinearLayout.LayoutParams(-1, dp(57)).apply { topMargin = dp(4) })
 
-        // Main instrument cluster. Gauges remain live; center vehicle is a visual centerpiece.
-        val main = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
-        leftDial = DashboardDial(this, "km/h", 240, Color.rgb(46, 174, 255))
-        main.addView(leftDial, LinearLayout.LayoutParams(0, dp(218), 1.0f))
+        // Instrument cluster: real analog gauges, no vehicle illustration.
+        val main = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            orientation = LinearLayout.HORIZONTAL
+        }
+        leftDial = DashboardDial(this, "km/h", 240, Color.rgb(45, 190, 255))
+        leftDial.setOnClickListener { chooseDialSettings(true) }
+        main.addView(leftDial, LinearLayout.LayoutParams(0, dp(218), 1.12f))
+
         val center = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.argb(100, 25, 55, 82), Color.argb(75, 4, 12, 25))).apply {
-                setStroke(dp(1), Color.argb(190, 218, 170, 87))
-                cornerRadius = dp(19).toFloat()
+                intArrayOf(Color.argb(75, 12, 24, 42), Color.argb(35, 2, 8, 18))).apply {
+                setStroke(dp(1), Color.argb(145, 218, 170, 87))
+                cornerRadius = dp(18).toFloat()
             }
-            setPadding(dp(5), dp(3), dp(5), dp(3))
+            setPadding(dp(7), dp(5), dp(7), dp(5))
         }
-        val modelName = caption("PREMIUM DRIVE", 10f)
-        center.addView(modelName, LinearLayout.LayoutParams(-1, dp(18)))
-        val car = ImageView(this).apply {
-            setImageResource(R.drawable.ic_dashboard_car)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            setPadding(dp(8), dp(1), dp(8), dp(1))
-            elevation = dp(8).toFloat()
-        }
-        center.addView(car, LinearLayout.LayoutParams(-1, 0, 1f))
-        val speedLine = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        center.addView(caption("BASIL • DIGITAL DRIVE", 10f))
         speedText = TextView(this).apply {
-            text = "0"; textSize = 42f
+            text = "0"
+            textSize = 58f
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-            setTextColor(Color.WHITE); gravity = Gravity.CENTER
-            setShadowLayer(10f, 0f, 1f, Color.rgb(0, 155, 255))
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setShadowLayer(12f, 0f, 0f, Color.rgb(0, 155, 255))
         }
         speedUnit = TextView(this).apply {
-            text = "كم/ساعة"; textSize = 12f; setTextColor(Color.rgb(240, 203, 135))
-            gravity = Gravity.CENTER_VERTICAL
+            text = "كم/ساعة"
+            textSize = 12f
+            setTextColor(Color.rgb(240, 203, 135))
+            gravity = Gravity.CENTER
         }
-        speedLine.addView(speedText); speedLine.addView(speedUnit)
-        center.addView(speedLine)
+        center.addView(speedText)
+        center.addView(speedUnit)
         gpsText = TextView(this).apply {
-            text = "بانتظار GPS"; textSize = 10f
-            setTextColor(Color.rgb(110, 235, 170)); gravity = Gravity.CENTER
+            text = "بانتظار GPS"
+            textSize = 10f
+            setTextColor(Color.rgb(110, 235, 170))
+            gravity = Gravity.CENTER
         }
         center.addView(gpsText)
-        main.addView(center, LinearLayout.LayoutParams(0, dp(218), 1.22f).apply {
+        val editHint = TextView(this).apply {
+            text = "اضغط على أي عداد لتخصيصه"
+            textSize = 9f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+        }
+        center.addView(editHint)
+        main.addView(center, LinearLayout.LayoutParams(0, dp(218), 1.05f).apply {
             setMargins(dp(4), 0, dp(4), 0)
         })
+
         rightDial = DashboardDial(this, "x1000 RPM", 8, Color.rgb(239, 177, 69))
         rightDial.setValueText("--")
-        main.addView(rightDial, LinearLayout.LayoutParams(0, dp(218), 1.0f))
+        rightDial.setOnClickListener { chooseDialSettings(false) }
+        main.addView(rightDial, LinearLayout.LayoutParams(0, dp(218), 1.12f))
         dashboard.addView(main, LinearLayout.LayoutParams(-1, 0, 1f).apply {
-            topMargin = dp(3); bottomMargin = dp(3)
+            topMargin = dp(3)
+            bottomMargin = dp(3)
         })
 
         // Lower live-data strip: no invented fuel or engine values.
@@ -497,8 +509,7 @@ class MainActivity : Activity(), LocationListener {
             var socket: android.bluetooth.BluetoothSocket? = null
             try {
                 val uuid = java.util.UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
-                socket = device.createRfcommSocketToServiceRecord(uuid)
-                socket.connect()
+                socket = device.createRfcommSocketToServiceRecord(uuid)                socket.connect()
                 obdSocket = socket
                 obdRunning = true
                 val connectedSocket = socket
@@ -585,7 +596,9 @@ class MainActivity : Activity(), LocationListener {
     private fun showAppearanceSettings() {
         val choices = arrayOf(
             "الثيمات والخلفيات",
-            "شكل عداد السرعة",
+            "شكل القراءة الرقمية",
+            "تخصيص عداد السرعة",
+            "تخصيص عداد RPM",
             "إظهار / إخفاء YouTube",
             "التطبيقات المثبتة",
             "حجم نافذة YouTube",
@@ -598,15 +611,74 @@ class MainActivity : Activity(), LocationListener {
                 when (which) {
                     0 -> chooseTheme()
                     1 -> chooseSpeedStyle()
-                    2 -> toggleYouTube()
-                    3 -> showAllApps()
-                    4 -> chooseYouTubeSize()
-                    5 -> chooseSpeedLimit()
-                    6 -> checkForUpdate()
+                    2 -> chooseDialSettings(true)
+                    3 -> chooseDialSettings(false)
+                    4 -> toggleYouTube()
+                    5 -> showAllApps()
+                    6 -> chooseYouTubeSize()
+                    7 -> chooseSpeedLimit()
+                    8 -> checkForUpdate()
                 }
             }
             .setNegativeButton("إغلاق", null)
             .show()
+    }
+
+    private fun chooseDialSettings(isSpeed: Boolean) {
+        val dial = if (isSpeed) leftDial else rightDial
+        val title = if (isSpeed) "عداد السرعة GPS" else "عداد دوران المحرك RPM"
+        val keys = if (isSpeed) "speed_dial" else "rpm_dial"
+        val items = arrayOf("نمط شكل العداد", "لون المؤشر", "حجم العداد", "شفافية العداد", "استعادة الإعدادات")
+        AlertDialog.Builder(this).setTitle("تخصيص $title")
+            .setItems(items) { _, choice ->
+                when (choice) {
+                    0 -> {
+                        val names = arrayOf("رياضي دائري", "كلاسيكي بتدريجات", "قوس مضيء")
+                        AlertDialog.Builder(this).setTitle("اختر نمط العداد")
+                            .setSingleChoiceItems(names, getSharedPreferences("basil_dashboard", MODE_PRIVATE).getInt("${keys}_style", 0)) { d, which ->
+                                dial.setStyle(which)
+                                getSharedPreferences("basil_dashboard", MODE_PRIVATE).edit().putInt("${keys}_style", which).apply()
+                                d.dismiss()
+                            }.setNegativeButton("إغلاق", null).show()
+                    }
+                    1 -> {
+                        val colors = arrayOf("أزرق كهربائي", "ذهبي", "أخضر", "أحمر", "أبيض")
+                        val values = intArrayOf(Color.rgb(45,190,255), Color.rgb(239,195,105), Color.rgb(75,220,145), Color.rgb(255,85,85), Color.WHITE)
+                        val selected = getSharedPreferences("basil_dashboard", MODE_PRIVATE).getInt("${keys}_color", 0).coerceIn(values.indices)
+                        AlertDialog.Builder(this).setTitle("لون العداد")
+                            .setSingleChoiceItems(colors, selected) { d, which ->
+                                dial.setDialColor(values[which])
+                                getSharedPreferences("basil_dashboard", MODE_PRIVATE).edit().putInt("${keys}_color", which).apply()
+                                d.dismiss()
+                            }.setNegativeButton("إغلاق", null).show()
+                    }
+                    2 -> {
+                        val sizes = arrayOf("صغير", "متوسط", "كبير")
+                        val selected = getSharedPreferences("basil_dashboard", MODE_PRIVATE).getInt("${keys}_size", 1).coerceIn(0,2)
+                        AlertDialog.Builder(this).setTitle("حجم العداد")
+                            .setSingleChoiceItems(sizes, selected) { d, which ->
+                                dial.setDialScale(when(which) { 0 -> .84f; 2 -> 1.12f; else -> 1f })
+                                getSharedPreferences("basil_dashboard", MODE_PRIVATE).edit().putInt("${keys}_size", which).apply()
+                                d.dismiss()
+                            }.setNegativeButton("إغلاق", null).show()
+                    }
+                    3 -> {
+                        val levels = arrayOf("شفاف 35%", "متوسط 65%", "واضح 100%")
+                        val selected = getSharedPreferences("basil_dashboard", MODE_PRIVATE).getInt("${keys}_alpha", 2).coerceIn(0,2)
+                        AlertDialog.Builder(this).setTitle("شفافية رسم العداد")
+                            .setSingleChoiceItems(levels, selected) { d, which ->
+                                dial.setDialAlpha(intArrayOf(90,166,255)[which])
+                                getSharedPreferences("basil_dashboard", MODE_PRIVATE).edit().putInt("${keys}_alpha", which).apply()
+                                d.dismiss()
+                            }.setNegativeButton("إغلاق", null).show()
+                    }
+                    4 -> {
+                        dial.resetDial()
+                        getSharedPreferences("basil_dashboard", MODE_PRIVATE).edit()
+                            .remove("${keys}_style").remove("${keys}_color").remove("${keys}_size").remove("${keys}_alpha").apply()
+                    }
+                }
+            }.setNegativeButton("إغلاق", null).show()
     }
 
     private fun chooseSpeedLimit() {
@@ -747,8 +819,7 @@ class MainActivity : Activity(), LocationListener {
         youtubeLayer?.visibility = View.GONE
         youtubeOpen = false
     }
-    private fun chooseYouTubeSize() {
-        val seek = SeekBar(this).apply { max = 55; progress = youtubeScale - 40 }
+    private fun chooseYouTubeSize() {        val seek = SeekBar(this).apply { max = 55; progress = youtubeScale - 40 }
         val label = TextView(this).apply { text = "حجم YouTube: $youtubeScale%"; setTextColor(Color.WHITE) }
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) { youtubeScale = value + 40; label.text = "حجم YouTube: $youtubeScale%"; resizeYouTubeWindow() }
@@ -998,7 +1069,6 @@ private class SpeedGaugeOverlay(
         strokeCap = android.graphics.Paint.Cap.ROUND
     }
     private var speed = 0f
-
     fun setStyle(value: Int) { style = value.coerceIn(0, 3); invalidate() }
     fun setSpeed(value: Float) { speed = value.coerceIn(0f, 240f); invalidate() }
 
@@ -1043,35 +1113,97 @@ private class SpeedGaugeOverlay(
     }
 }
 
-private class DashboardDial(context: android.content.Context, private val unit: String, private val maxValue: Int, private val accentColor: Int) : View(context) {
-    private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+private class DashboardDial(context: android.content.Context, private val unit: String, private val maxValue: Int, initialColor: Int) : View(context) {
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     private var value = 0f
     private var customValue: String? = null
-    fun setSpeed(v: Float) { value = v.coerceIn(0f,maxValue.toFloat()); invalidate() }
-    fun setValueText(v: String) { customValue = v; invalidate() }
-    override fun onDraw(c: android.graphics.Canvas) {
-        super.onDraw(c)
-        val d = resources.displayMetrics.density
-        val cx=width/2f; val cy=height*.55f; val r=minOf(width*.43f,height*.43f)
-        val oval=android.graphics.RectF(cx-r,cy-r,cx+r,cy+r)
-        p.style=android.graphics.Paint.Style.STROKE; p.strokeCap=android.graphics.Paint.Cap.ROUND
-        p.strokeWidth=8f*d; p.color=android.graphics.Color.argb(70,255,255,255)
-        c.drawArc(oval,135f,270f,false,p)
-        p.strokeWidth=3f*d; p.color=android.graphics.Color.rgb(0,174,255)
-        c.drawArc(oval,135f,270f*(value/maxValue),false,p)
-        p.style=android.graphics.Paint.Style.FILL; p.textAlign=android.graphics.Paint.Align.CENTER
-        p.color=android.graphics.Color.WHITE; p.textSize=13f*d
-        p.typeface=android.graphics.Typeface.DEFAULT_BOLD
-        c.drawText(unit,cx,cy-r*.38f,p)
-        p.textSize=38f*d; p.color=android.graphics.Color.WHITE
-        c.drawText(customValue ?: String.format(java.util.Locale.US,"%.0f",value),cx,cy+13f*d,p)
-        p.textSize=10f*d; p.color=android.graphics.Color.LTGRAY
-        val steps=6
-        for(i in 0..steps) {
-            val a=Math.toRadians(135.0+i*45.0)
-            val tx=cx+kotlin.math.cos(a).toFloat()*r*.77f
-            val ty=cy+kotlin.math.sin(a).toFloat()*r*.77f
-            c.drawText((maxValue*i/steps).toString(),tx,ty,p)
+    private var dialColor = initialColor
+    private var dialStyle = 0
+    private var dialScale = 1f
+    private var dialAlpha = 255
+
+    fun setSpeed(v: Float) { value = v.coerceIn(0f, maxValue.toFloat()); customValue = null; invalidate() }
+    fun setValueText(v: String) {
+        customValue = v
+        v.toFloatOrNull()?.let { value = it.coerceIn(0f, maxValue.toFloat()) }
+        invalidate()
+    }
+    fun setStyle(v: Int) { dialStyle = v.coerceIn(0,2); invalidate() }
+    fun setDialColor(v: Int) { dialColor = v; invalidate() }
+    fun setDialScale(v: Float) { dialScale = v.coerceIn(.75f,1.2f); invalidate() }
+    fun setDialAlpha(v: Int) { dialAlpha = v.coerceIn(55,255); invalidate() }
+    fun resetDial() { dialStyle=0; dialScale=1f; dialAlpha=255; dialColor=if(unit=="km/h") Color.rgb(45,190,255) else Color.rgb(239,177,69); invalidate() }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        super.onDraw(canvas)
+        val density = resources.displayMetrics.density
+        val cx = width / 2f
+        val cy = height * .56f
+        val radius = minOf(width * .405f, height * .405f) * dialScale
+        if (radius <= 0f) return
+        val oval = android.graphics.RectF(cx-radius, cy-radius, cx+radius, cy+radius)
+        val start = 135f
+        val sweep = 270f
+        val fraction = (value / maxValue.toFloat()).coerceIn(0f,1f)
+
+        paint.style = android.graphics.Paint.Style.STROKE
+        paint.strokeCap = android.graphics.Paint.Cap.ROUND
+        paint.strokeWidth = 9f * density
+        paint.color = Color.argb((65f * dialAlpha / 255f).toInt(), 220,230,245)
+        canvas.drawArc(oval,start,sweep,false,paint)
+        paint.strokeWidth = 4f * density
+        paint.color = Color.argb(dialAlpha,Color.red(dialColor),Color.green(dialColor),Color.blue(dialColor))
+        canvas.drawArc(oval,start,sweep*fraction,false,paint)
+
+        // Fine scale marks and major labels make this a true instrument dial.
+        for (i in 0..24) {
+            val angle = Math.toRadians(start + sweep * i / 24.0)
+            val outer = radius * .91f
+            val inner = if (i % 4 == 0) radius * .76f else radius * .83f
+            val x1 = cx + kotlin.math.cos(angle).toFloat()*inner
+            val y1 = cy + kotlin.math.sin(angle).toFloat()*inner
+            val x2 = cx + kotlin.math.cos(angle).toFloat()*outer
+            val y2 = cy + kotlin.math.sin(angle).toFloat()*outer
+            paint.style = android.graphics.Paint.Style.STROKE
+            paint.strokeWidth = (if(i%4==0) 2.4f else 1.2f)*density
+            paint.color = Color.argb((if(i%4==0) 235 else 115)*dialAlpha/255,235,239,245)
+            canvas.drawLine(x1,y1,x2,y2,paint)
+            if(i%4==0) {
+                paint.style = android.graphics.Paint.Style.FILL
+                paint.textAlign = android.graphics.Paint.Align.CENTER
+                paint.typeface = android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.BOLD)
+                paint.textSize = 10f*density
+                paint.color = Color.argb(220*dialAlpha/255,245,245,245)
+                val labelX = cx + kotlin.math.cos(angle).toFloat()*radius*.66f
+                val labelY = cy + kotlin.math.sin(angle).toFloat()*radius*.66f + 3f*density
+                canvas.drawText((maxValue*i/24).toString(),labelX,labelY,paint)
+            }
         }
+
+        // Needle follows the live value (GPS speed or real OBD RPM).
+        val needleAngle = Math.toRadians(start + sweep*fraction.toDouble())
+        val nx = cx + kotlin.math.cos(needleAngle).toFloat()*radius*.57f
+        val ny = cy + kotlin.math.sin(needleAngle).toFloat()*radius*.57f
+        paint.style = android.graphics.Paint.Style.STROKE
+        paint.strokeWidth = 3f*density
+        paint.strokeCap = android.graphics.Paint.Cap.ROUND
+        paint.color = Color.argb(dialAlpha,255,255,255)
+        canvas.drawLine(cx,cy,nx,ny,paint)
+        paint.style = android.graphics.Paint.Style.FILL
+        paint.color = Color.argb(dialAlpha,Color.red(dialColor),Color.green(dialColor),Color.blue(dialColor))
+        canvas.drawCircle(cx,cy,6f*density,paint)
+
+        paint.textAlign = android.graphics.Paint.Align.CENTER
+        paint.typeface = android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.BOLD)
+        paint.textSize = 12f*density
+        paint.color = Color.argb(dialAlpha,245,210,145)
+        canvas.drawText(unit,cx,cy-radius*.28f,paint)
+        paint.textSize = 31f*density
+        paint.typeface = android.graphics.Typeface.create("sans-serif-light",android.graphics.Typeface.NORMAL)
+        paint.color = Color.argb(dialAlpha,255,255,255)
+        canvas.drawText(customValue ?: String.format(java.util.Locale.US,"%.0f",value),cx,cy+12f*density,paint)
+        paint.textSize = 9f*density
+        paint.color = Color.argb(190*dialAlpha/255,205,215,230)
+        canvas.drawText(if(unit=="km/h") "GPS LIVE" else "OBD-II LIVE",cx,cy+radius*.30f,paint)
     }
 }
