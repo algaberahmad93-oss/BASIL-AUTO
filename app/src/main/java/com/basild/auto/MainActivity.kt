@@ -35,6 +35,9 @@ class MainActivity : Activity(), LocationListener {
     private lateinit var gpsText: TextView
     private lateinit var gaugeOverlay: PremiumSpeedGauge
     private lateinit var clockText: TextView
+    private lateinit var dateText: TextView
+    private lateinit var weatherText: TextView
+    private lateinit var prayerBodyText: TextView
     private lateinit var dhikrText: TextView
     private lateinit var appGrid: LinearLayout
     private lateinit var wifiStatusText: TextView
@@ -44,6 +47,11 @@ class MainActivity : Activity(), LocationListener {
     private var youtubeWebView: WebView? = null
     private var youtubeLayer: FrameLayout? = null
     private var youtubeOpen = false
+    private var mapWebView: WebView? = null
+    private var mapLayer: FrameLayout? = null
+    private var mapOpen = false
+    private var lastLocation: Location? = null
+    private var lastRemoteUpdate = 0L
     private var themeIndex = 0
     private var speedStyle = 1
     private var youtubeScale = 72
@@ -73,6 +81,9 @@ class MainActivity : Activity(), LocationListener {
         override fun run() {
             if (::clockText.isInitialized) {
                 clockText.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+            }
+            if (::dateText.isInitialized) {
+                dateText.text = SimpleDateFormat("EEEE  yyyy-MM-dd", Locale("ar")).format(Date())
             }
             if (::dhikrText.isInitialized) {
                 dhikrText.text = adhkar[dhikrIndex % adhkar.size]
@@ -151,13 +162,13 @@ class MainActivity : Activity(), LocationListener {
             background = glassBackground()
             setPadding(dp(12), dp(3), dp(12), dp(3))
         }
-        val weather = TextView(this).apply {
-            text = "☀  الطقس"
+        weatherText = TextView(this).apply {
+            text = "جار تحميل الطقس..."
             textSize = 14f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         }
-        info.addView(weather, LinearLayout.LayoutParams(0, dp(35), 1f))
+        info.addView(weatherText, LinearLayout.LayoutParams(0, dp(35), 1f))
         val sep1 = dividerView()
         info.addView(sep1, LinearLayout.LayoutParams(dp(1), dp(24)))
         clockText = TextView(this).apply {
@@ -168,13 +179,13 @@ class MainActivity : Activity(), LocationListener {
         }
         info.addView(clockText, LinearLayout.LayoutParams(dp(115), dp(35)))
         info.addView(dividerView(), LinearLayout.LayoutParams(dp(1), dp(24)))
-        val date = TextView(this).apply {
+        dateText = TextView(this).apply {
             text = SimpleDateFormat("EEEE  yyyy-MM-dd", Locale("ar")).format(Date())
             textSize = 12f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         }
-        info.addView(date, LinearLayout.LayoutParams(0, dp(35), 1f))
+        info.addView(dateText, LinearLayout.LayoutParams(0, dp(35), 1f))
         dashboard.addView(info, LinearLayout.LayoutParams(dp(430), dp(39)).apply { gravity = Gravity.CENTER; topMargin = dp(3) })
 
         // Main instrument row: left speedometer, central vehicle/speed, right OBD tachometer.
@@ -238,7 +249,8 @@ class MainActivity : Activity(), LocationListener {
 
         // Lower information cards
         val lower = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
-        val prayer = infoCard("مواقيت الصلاة", "الفجر  --:--     الظهر  --:--\nالعصر  --:--     المغرب  --:--\nالعشاء  --:--", 1.05f)
+        val prayer = infoCard("مواقيت الصلاة", "بانتظار تحديد الموقع لتحديث المواقيت", 1.05f)
+        prayerBodyText = prayer.getChildAt(1) as TextView
         lower.addView(prayer, LinearLayout.LayoutParams(0, dp(72), 1.05f).apply { marginEnd = dp(5) })
         val dhikr = infoCard("ذكر ودعاء", adhkar[dhikrIndex % adhkar.size], 1.35f)
         dhikrText = (dhikr.getChildAt(1) as TextView)
@@ -314,9 +326,87 @@ class MainActivity : Activity(), LocationListener {
     }
 
     private fun openMaps() {
-        try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q="))) }
-        catch (_: Exception) { Toast.makeText(this, "لا يوجد تطبيق خرائط مثبت", Toast.LENGTH_SHORT).show() }
+        if (mapOpen) {
+            mapLayer?.visibility = View.GONE
+            mapOpen = false
+            return
+        }
+        if (mapWebView == null) {
+            val layer = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+            val browser = WebView(this).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.loadsImagesAutomatically = true
+                webViewClient = WebViewClient()
+            }
+            mapWebView = browser
+            layer.addView(browser, FrameLayout.LayoutParams(-1, -1))
+            val close = textButton("✕") {
+                mapLayer?.visibility = View.GONE
+                mapOpen = false
+            }
+            layer.addView(close, FrameLayout.LayoutParams(dp(48), dp(44), Gravity.TOP or Gravity.END).apply {
+                topMargin = dp(10); rightMargin = dp(10)
+            })
+            rootFrame.addView(layer, FrameLayout.LayoutParams(-1, -1))
+            mapLayer = layer
+        }
+        val loc = lastLocation
+        val target = if (loc != null) "https://www.google.com/maps?q=" + loc.latitude + "," + loc.longitude + "&output=embed" else "https://www.google.com/maps?output=embed"
+        mapWebView?.loadUrl(target)
+        mapLayer?.visibility = View.VISIBLE
+        mapOpen = true
     }
+    private fun refreshLiveDataIfNeeded(location: Location) {
+        val now = System.currentTimeMillis()
+        if (now - lastRemoteUpdate < 15 * 60 * 1000L) return
+        lastRemoteUpdate = now
+        Thread {
+            var weatherResult: String? = null
+            var prayerResult: String? = null
+            try {
+                val url = java.net.URL("https://api.open-meteo.com/v1/forecast?latitude=" + location.latitude + "&longitude=" + location.longitude + "&current=temperature_2m,weather_code,wind_speed_10m")
+                val connection = url.openConnection() as java.net.HttpURLConnection
+                connection.connectTimeout = 8000
+                connection.readTimeout = 8000
+                val json = org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                val current = json.getJSONObject("current")
+                val temp = current.optDouble("temperature_2m", Double.NaN)
+                val wind = current.optDouble("wind_speed_10m", Double.NaN)
+                val code = current.optInt("weather_code", -1)
+                val description = when (code) {
+                    0 -> "صحو"
+                    1, 2 -> "غائم جزئياً"
+                    3 -> "غائم"
+                    45, 48 -> "ضباب"
+                    51, 53, 55, 56, 57 -> "رذاذ"
+                    61, 63, 65, 66, 67, 80, 81, 82 -> "مطر"
+                    71, 73, 75, 77, 85, 86 -> "ثلوج"
+                    95, 96, 99 -> "عواصف"
+                    else -> "الطقس"
+                }
+                weatherResult = if (temp.isNaN()) description else "☀ " + description + "  " + String.format(Locale.US, "%.1f°  | رياح %.0f كم/س", temp, wind)
+                connection.disconnect()
+            } catch (_: Exception) { }
+            try {
+                val url = java.net.URL("https://api.aladhan.com/v1/timings?latitude=" + location.latitude + "&longitude=" + location.longitude + "&method=3")
+                val connection = url.openConnection() as java.net.HttpURLConnection
+                connection.connectTimeout = 8000
+                connection.readTimeout = 8000
+                val json = org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                val timings = json.getJSONObject("data").getJSONObject("timings")
+                prayerResult = "الفجر " + timings.optString("Fajr") + "  الظهر " + timings.optString("Dhuhr") + "  العصر " + timings.optString("Asr") + "\nالمغرب " + timings.optString("Maghrib") + "  العشاء " + timings.optString("Isha")
+                connection.disconnect()
+            } catch (_: Exception) { }
+            runOnUiThread {
+                if (weatherResult != null && ::weatherText.isInitialized) weatherText.text = weatherResult
+                if (prayerResult != null && ::prayerBodyText.isInitialized) prayerBodyText.text = prayerResult
+                if (weatherResult == null && ::weatherText.isInitialized) weatherText.text = "تعذر تحديث الطقس — تحقق من الإنترنت"
+                if (prayerResult == null && ::prayerBodyText.isInitialized) prayerBodyText.text = "تعذر تحديث المواقيت — تحقق من الإنترنت"
+            }
+        }.start()
+    }
+
     private fun openStore() = openNamedApp("com.android.vending")
     private fun openNamedApp(pkg: String) {
         val intent = packageManager.getLaunchIntentForPackage(pkg)
@@ -684,11 +774,14 @@ class MainActivity : Activity(), LocationListener {
     }
 
     override fun onLocationChanged(location: Location) {
-        val speed = if (location.hasSpeed()) location.speed * 3.6f else 0f
+        lastLocation = Location(location)
+        val rawSpeed = if (location.hasSpeed()) location.speed * 3.6f else 0f
+        val speed = if (location.accuracy <= 35f) rawSpeed.coerceIn(0f, 260f) else 0f
         speedText.text = String.format(Locale.US, "%.0f", speed)
         if (::gaugeOverlay.isInitialized) gaugeOverlay.setSpeed(speed)
         if (::leftDial.isInitialized) leftDial.setSpeed(speed)
         gpsText.text = "دقة GPS ±${location.accuracy.toInt()} م"
+        refreshLiveDataIfNeeded(location)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -704,6 +797,7 @@ class MainActivity : Activity(), LocationListener {
         handler.removeCallbacks(refreshTask)
         try { locationManager.removeUpdates(this) } catch (_: Exception) { }
         youtubeWebView?.apply { stopLoading(); loadUrl("about:blank"); destroy() }
+        mapWebView?.apply { stopLoading(); loadUrl("about:blank"); destroy() }
         youtubeWebView = null
         super.onDestroy()
     }
