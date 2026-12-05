@@ -1,4 +1,4 @@
-name: Inspect CarCockpit source safely
+name: Inspect previous CarCockpit version
 on:
   push:
     branches:
@@ -12,24 +12,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract original project without modifying it
+      - name: Extract original uploaded version for comparison
         run: |
-          mkdir -p extracted
-          unzip -q CarCockpit-project.zip -d extracted
-          echo "=== FILES ==="
-          find extracted -type f | sort
-          echo "=== DASHBOARD HTML ==="
-          sed -n '1,260p' extracted/app/src/main/assets/index.html
-          echo "=== MAIN ACTIVITY ==="
-          sed -n '1,320p' extracted/app/src/main/java/com/carcockpit/launcher/MainActivity.java
-          echo "=== MANIFEST ==="
-          cat extracted/app/src/main/AndroidManifest.xml
+          git show d92aeabf62894fbf6a9304357523f34240cbaf0c:CarCockpit-project.zip > old.zip
+          mkdir old
+          unzip -q old.zip -d old
+          echo "=== OLD FILES ==="
+          find old -type f | sort | head -100
+          echo "=== OLD GAUGE AND APPS CODE ==="
+          grep -nE 'gbs|function sk|function la|Android.apps|#al|class=.?ai|speed' old/app/src/main/assets/index.html | head -100 || true
+          echo "=== OLD HTML ==="
+          sed -n '1,260p' old/app/src/main/assets/index.html
+          echo "=== OLD JAVA APPS ==="
+          grep -n -A65 -B10 'String apps()' old/app/src/main/java/com/carcockpit/launcher/MainActivity.java || true
       - uses: actions/upload-artifact@v4
         with:
-          name: CarCockpit-source-inspection
+          name: CarCockpit-old-source
           path: |
-            extracted/app/src/main/assets/index.html
-            extracted/app/src/main/java/com/carcockpit/launcher/MainActivity.java
-            extracted/app/src/main/AndroidManifest.xml
-            extracted/app/src/main/java/com/carcockpit/launcher/MediaListener.java
+            old/app/src/main/assets/index.html
+            old/app/src/main/java/com/carcockpit/launcher/MainActivity.java
+            old/app/src/main/AndroidManifest.xml
           if-no-files-found: error
