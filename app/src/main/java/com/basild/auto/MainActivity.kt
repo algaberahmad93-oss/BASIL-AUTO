@@ -33,7 +33,7 @@ class MainActivity : Activity(), LocationListener {
     private lateinit var speedText: TextView
     private lateinit var speedUnit: TextView
     private lateinit var gpsText: TextView
-    private lateinit var gaugeOverlay: SpeedGaugeOverlay
+    private lateinit var gaugeOverlay: PremiumSpeedGauge
     private lateinit var clockText: TextView
     private lateinit var dhikrText: TextView
     private lateinit var appGrid: LinearLayout
@@ -170,7 +170,7 @@ class MainActivity : Activity(), LocationListener {
             gravity = Gravity.CENTER
         }
         centerStack.addView(gpsText)
-        gaugeOverlay = SpeedGaugeOverlay(this, speedStyle, accent())
+        gaugeOverlay = PremiumSpeedGauge(this, speedStyle, accent())
         middle.addView(gaugeOverlay, FrameLayout.LayoutParams(-1, -1))
         middle.addView(centerStack, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
 
