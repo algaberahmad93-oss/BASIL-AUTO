@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>قيادة آمنة</title>
+<style>
+:root{--ac:#34d399;--pn:rgba(10,20,30,.82);--bd:#c9a45a;--clock:80px;--date:16px;--stat:16px;--num:80px;--unit:20px;--dua:24px;--bari:24px;--scf:12px;--led:20px;--apx:40px;--gsv:200px;--ibh:42px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;color:#f4f6f8;font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Droid Arabic Naskh",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;top:0;left:0;width:100%;height:100%}
+.scr{position:fixed;top:0;left:0;right:0;bottom:0;display:none}
+.scr.on{display:block}
+#drive.on{display:flex;flex-direction:column}
+/* header */
+.top{display:flex;direction:ltr;align-items:center;padding:10px 14px 0;position:relative;z-index:2}
+.ib{height:var(--ibh);min-width:var(--ibh);padding:0 12px;border:1px solid var(--bd);background:var(--pn);color:var(--ac);border-radius:8px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;white-space:nowrap}
+.top .ib{margin-right:8px}
+.ib svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib.off{color:#7d8a98;border-color:#4a5666}
+.ib.bk{padding:0 16px;margin-bottom:6px}
+.sp{flex:1}
+.sim{display:flex;align-items:center;font-size:12px;background:var(--pn);padding:6px 12px;border-radius:8px;direction:rtl}
+.sim input{width:160px;margin-right:8px}
+/* main grid */
+main{flex:1;min-height:0;display:grid;padding:0 16px;grid-gap:8px;grid-template-areas:"C C" "L R";grid-template-rows:minmax(0,1fr) auto;grid-template-columns:1fr 1fr}
+@media (orientation:landscape){main{grid-template-areas:"L C R";grid-template-columns:1fr 1.5fr 1fr;grid-template-rows:minmax(0,1fr)}}
+#L{grid-area:L;display:flex;flex-direction:column;justify-content:center;align-items:center;direction:ltr;text-shadow:0 3px 16px #000}
+#clock{font-size:var(--clock);font-weight:700;line-height:1;letter-spacing:-2px;white-space:nowrap}
+#ap{font-size:.3em;font-weight:500;margin-left:6px;letter-spacing:0}
+#date{font-size:var(--date);color:#dfe7ee;margin-top:6px;direction:rtl}
+#C{grid-area:C;display:flex;flex-direction:column;align-items:center;min-height:0}
+#status{margin-top:4px;padding:6px 18px;border-radius:18px;background:rgba(0,0,0,.30);font-size:var(--stat);transition:opacity .5s;text-align:center;max-width:100%}
+#gauge{width:100%;max-width:560px;margin-top:8px;direction:ltr}
+#gauge svg{width:var(--gsv);display:block;margin:0 auto}
+#bar{display:flex;padding:8px 16px;background:rgba(15,25,40,.6);clip-path:polygon(3% 0,97% 0,100% 50%,97% 100%,3% 100%,0 50%)}
+#bar i{flex:1;height:var(--bari);margin:0 2.5px;transform:skewX(-20deg);background:#3b4b62}
+#bar i.on{background:#e9eff6}#bar i.red.on{background:#e04a35}
+.sc{display:flex;justify-content:space-between;padding:4px 22px 0;font-weight:700;font-size:var(--scf);color:#d3dce6}
+#leds{display:flex;justify-content:center}
+#leds i{width:var(--led);height:var(--led);margin:0 3px;border-radius:50%;background:#26323f}
+#leds i:nth-child(-n+5).on{background:#35e06a;box-shadow:0 0 12px #35e06a}
+#leds i:nth-child(n+6):nth-child(-n+10).on{background:#ff3b30;box-shadow:0 0 12px #ff3b30}
+#leds i:nth-child(n+11).on{background:#3aa0ff;box-shadow:0 0 12px #3aa0ff}
+#spd{direction:ltr;text-align:center;text-shadow:0 4px 20px #000;line-height:1;margin-top:4px}
+#spd b{font-size:var(--num);font-weight:800}#spd span{font-size:var(--unit);margin-left:10px}
+#stage{flex:1;width:100%;min-height:0}
+#shadow{position:fixed;left:50%;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(0,0,0,.8),rgba(0,0,0,0) 70%);bottom:20%;width:30%;height:4%}
+#car{position:fixed;left:50%;transform:translateX(-50%);object-fit:contain;bottom:20%;height:30%}
+#R{grid-area:R;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 6px}
+#dua{font-size:var(--dua);line-height:2;text-shadow:0 2px 14px #000,0 0 3px #000;transition:opacity .35s;font-weight:600}
+#dock{margin:8px 12px 12px;padding:10px 6px;display:flex;justify-content:center;background:var(--pn);border:1px solid #2c4358;border-radius:10px;overflow-x:auto;position:relative;z-index:2}
+.apx{min-width:76px;text-align:center;font-size:12px;cursor:pointer;color:#e3e9ef;margin:0 3px}
+.ic{width:var(--apx);height:var(--apx);margin:0 auto 4px;border-radius:12px;background:#27465f;display:flex;align-items:center;justify-content:center;font-size:20px;overflow:hidden;color:#cfe3f3}
+.ic img{width:100%;height:100%;display:block}
+.ic svg{width:60%;height:60%;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:480px){.ib{min-width:36px;padding:0 8px}.top{padding:10px 8px 0}.top .ib{margin-right:5px}.sim span{display:none}.sim input{width:64px;margin-right:0}.apx{min-width:62px;margin:0 1px}}
+@media (max-height:520px){:root{--ibh:34px}.top{padding:6px 12px 0}.ib svg{width:18px;height:18px}.sim{padding:3px 10px}#dock{margin:3px 10px 5px;padding:3px 6px}.apx{min-width:64px;font-size:10px}.apx .ic{margin-bottom:1px;border-radius:8px}#status{padding:3px 14px}#bar{padding:4px 14px}.sc{display:none}#gauge{margin-top:2px}}
+/* pages */
+.pg{overflow:auto;-webkit-overflow-scrolling:touch;background:linear-gradient(#0e1c2b,#07101a)}
+.in{max-width:720px;margin:0 auto;padding:16px}
+.in h1{font-size:26px;margin:14px 0 18px}
+.in h2{font-size:19px;margin:18px 0 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;grid-gap:12px}
+.tile{padding:20px 10px;border:1px solid #2c4358;background:var(--pn);border-radius:12px;text-align:center;font-size:17px;cursor:pointer}
+.tile.big{grid-column:1/-1;background:#14503f;border-color:var(--ac)}
+.th{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));grid-gap:10px}
+.th button,.btn{padding:12px 8px;border-radius:10px;border:1px solid #2c4358;background:var(--pn);color:#f4f6f8;font:inherit;font-size:15px;cursor:pointer}
+.th button.sel,.btn.sel{border-color:var(--ac);background:#14503f}
+.row{display:flex;align-items:center;margin:8px 0}
+.row label{flex:0 0 90px;font-size:14px}.row input[type=range]{flex:1}
+textarea,.inp{width:100%;border-radius:10px;border:1px solid #2c4358;background:#0b1620;color:#f4f6f8;padding:10px;font:inherit;-webkit-user-select:text;user-select:text}
+textarea{height:120px}
+.lbl{display:block;margin-top:8px;font-size:13px;color:#b8c6d4}
+.note{font-size:13px;color:#9fb0c0;line-height:1.8;margin-top:8px}
+.dg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));grid-gap:14px;margin-top:12px}
+.dt{text-align:center;font-size:12px;cursor:pointer;color:#e3e9ef}
+.dt .ic{width:56px;height:56px;border-radius:14px;margin-bottom:6px}
+.item{display:flex;align-items:center;background:var(--pn);border:1px solid #2c4358;border-radius:10px;padding:8px 12px;margin:8px 0}
+.item span{flex:1;text-align:right}
+.item button{margin-right:6px;padding:8px 14px;border-radius:8px;border:1px solid #2c4358;background:#14212e;color:#f4f6f8;font:inherit}
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.88);padding:8px 16px;border-radius:12px;opacity:0;transition:opacity .3s;z-index:9;font-size:14px;pointer-events:none;max-width:90%;text-align:center}
+
+/* Embedded YouTube screen */
+#youtube.scr{z-index:12;background:#05080c;display:none;flex-direction:column}
+#youtube.scr.on{display:flex}
+.ytbar{height:48px;display:flex;align-items:center;gap:10px;padding:6px 12px;background:#101923;border-bottom:1px solid #344556}
+.ytbar strong{flex:1;font-size:15px}
+#ytframe{border:0;width:100%;height:calc(100% - 48px);background:#000}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div class="scr on" id="drive">
+ <div class="top">
+  <div class="ib" id="h_set" onclick="go('menu')"></div>
+  <div class="ib" id="h_wifi" onclick="tg('wifi')"></div>
+  <div class="ib" id="h_bt" onclick="tg('bt')"></div>
+  <div class="ib" id="h_gps" onclick="tgGps()"></div>
+  <div class="ib" id="h_map" onclick="openApp({n:'الخرائط',p:'@maps'})"></div>
+  <div class="sp"></div>
+  <div class="sim" id="simbox"><span>محاكاة السرعة</span><input type="range" id="sim" min="0" max="240" value="0"></div>
+  <div class="ib" id="sndb" onclick="toggleSnd()" style="margin-right:0"></div>
+ </div>
+ <main>
+  <section id="L"><div id="clock"><span id="ct">12:14</span><span id="ap"></span></div><div id="date"></div></section>
+  <section id="C">
+   <div id="status">رحلة موفقة</div>
+   <div id="gauge"></div>
+   <div id="spd"><b id="n">0</b><span>كم/س</span></div>
+   <div id="stage"><div id="shadow"></div><img id="car" alt="" src="img/car.png"></div>
+  </section>
+  <section id="R"><div id="dua"></div></section>
+ </main>
+ <div id="dock"></div>
+</div>
+
+<div class="scr pg" id="menu"><div class="in">
+ <h1>قيادة آمنة</h1>
+ <div class="grid">
+  <div class="tile big" onclick="go('drive')">▶ بدء القيادة</div>
+  <div class="tile" onclick="go('themes')">🎨 الثيمات والعدادات</div>
+  <div class="tile" onclick="go('texts')">🔊 النصوص والأدعية</div>
+  <div class="tile" onclick="go('shortcuts')">＋ شريط الاختصارات</div>
+  <div class="tile" onclick="openDrawer(false,'menu')">▦ كل التطبيقات</div>
+  <div class="tile" onclick="go('conn')">📶 الاتصال والصلاحيات</div>
+  <div class="tile" onclick="homeSet()">⌂ تعيين كواجهة رئيسية</div>
+ </div></div></div>
+
+<div class="scr pg" id="themes"><div class="in"><div class="ib bk" onclick="back()">← رجوع للقائمة</div>
+ <h2>الثيم</h2><div class="th" id="thl"></div>
+ <h2>شكل العداد</h2><div class="th" id="gsl"></div>
+ <h2>الطقس فوق الصورة</h2><div class="th" id="fxl"></div>
+ <h2>صور الطبيعة الخاصة بك</h2><div class="th"><button onclick="pickSlot('u1')">📷 جبال</button><button onclick="pickSlot('u2')">📷 ثلج</button><button onclick="pickSlot('u3')">📷 ربيع</button></div>
+ <p class="note">اختر صورة طريق حقيقية لكل ثيم. تُحفظ على جهازك.</p>
+ <h2>ضبط السيارة على الأرض</h2>
+ <div class="row"><label>الحجم</label><input type="range" min="50" max="150" id="rcs" oninput="st.cs=+this.value;save()"></div>
+ <div class="row"><label>الرفع</label><input type="range" min="-20" max="20" id="rcy" oninput="st.cy=+this.value;save()"></div>
+ <button class="btn" style="margin-top:16px;width:100%" onclick="resetAll()">↺ استعادة الإعدادات الافتراضية</button>
+</div></div>
+
+<div class="scr pg" id="texts"><div class="in"><div class="ib bk" onclick="back()">← رجوع للقائمة</div>
+ <h2>عبارات متناوبة فوق العداد</h2><textarea id="ta"></textarea>
+ <h2>نص كل حالة (يتغير تلقائياً حسب السرعة والطقس)</h2><div id="sxl"></div>
+ <button class="btn" style="margin-top:12px;width:100%" onclick="saveTexts()">حفظ النصوص</button>
+ <h2>صوت الأدعية</h2>
+ <div class="row"><label>المستوى</label><input type="range" id="vol" min="0" max="100" oninput="st.vol=this.value/100;save()"></div>
+ <div class="row"><label>السرعة</label><input type="range" id="rate" min="60" max="120" oninput="st.rate=this.value/100;save()"></div>
+ <button class="btn" style="width:100%" onclick="testVoice()">▶ اختبار الصوت العربي</button>
+ <button class="btn" id="ttsbtn" style="width:100%;margin-top:8px;display:none" onclick="AND&&AND.ttsSettings()">⚙ إعدادات النطق (تثبيت الصوت العربي)</button>
+ <p class="note" id="diag"></p>
+ <h2>تسجيلات الأدعية (اختياري — أوضح صوت)</h2>
+ <p class="note">أضف تسجيلاً لكل دعاء (mp3 أو m4a). ترتيب التشغيل: تسجيلك ← تسجيل مدمج في التطبيق ← صوت الجهاز العربي.</p>
+ <div id="aul"></div>
+</div></div>
+
+<div class="scr pg" id="shortcuts"><div class="in"><div class="ib bk" onclick="back()">← رجوع للقائمة</div>
+ <h2>شريط الاختصارات</h2>
+ <div id="skl"></div>
+ <button class="btn" style="margin-top:12px;width:100%" onclick="openDrawer(true,'shortcuts')">＋ إضافة تطبيق من هاتفك</button>
+ <button class="btn" style="margin-top:8px;width:100%" onclick="st.dk=cp(DEFDOCK);save();renderDock();renderSk()">↺ الشريط الافتراضي</button>
+</div></div>
+
+<div class="scr pg" id="drawer"><div class="in"><div class="ib bk" onclick="back()">← رجوع</div>
+ <h2 id="dtitle">كل التطبيقات</h2>
+ <input class="inp" id="dq" placeholder="بحث عن تطبيق" oninput="renderDrawer()">
+ <div class="dg" id="dgrid"></div>
+</div></div>
+
+<div class="scr pg" id="conn"><div class="in"><div class="ib bk" onclick="back()">← رجوع للقائمة</div>
+ <h2>الاتصال والصلاحيات</h2>
+ <div class="th">
+  <button onclick="tg('wifi')">📶 الواي فاي</button>
+  <button onclick="tg('bt')">🔵 البلوتوث</button>
+  <button onclick="tgGps()">📍 الموقع</button>
+  <button onclick="openApp({n:'الخرائط',p:'@maps'})">🗺 الخرائط</button>
+  <button onclick="openApp({n:'الهاتف',p:'@dial'})">📞 الهاتف</button>
+  <button onclick="AND?AND.openSettings('main'):toast('يعمل في تطبيق أندرويد')">⚙ إعدادات النظام</button>
+ </div>
+ <h2>صلاحيات التطبيق</h2>
+ <button class="btn" style="width:100%" onclick="AND?AND.requestPerms():toast('يعمل في تطبيق أندرويد')">طلب صلاحيات الموقع والبلوتوث</button>
+ <button class="btn" style="width:100%;margin-top:8px" onclick="AND?AND.openSettings('app'):toast('يعمل في تطبيق أندرويد')">صلاحيات التطبيق في النظام</button>
+ <h2>الواجهة الرئيسية</h2>
+ <button class="btn" style="width:100%" onclick="homeSet()">⌂ تعيين التطبيق كواجهة رئيسية</button>
+ <p class="note">يفتح إعدادات أندرويد لاختيار «قيادة آمنة» كواجهة افتراضية، فيفتح عند الضغط على زر الرئيسية.</p>
+</div></div>
+
+
+<div class="scr" id="youtube"><div class="ytbar"><button class="ib" onclick="closeYoutube()">← رجوع</button><strong>YouTube داخل التطبيق</strong><button class="ib" onclick="reloadYoutube()">↻</button></div><iframe id="ytframe" title="YouTube" src="https://m.youtube.com" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+
+<div id="toast"></div>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+var AND=window.Android||null;
+var S={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del:function(k){try{localStorage.removeItem(k)}catch(e){}}};
+var cp=function(o){return JSON.parse(JSON.stringify(o))};
+var cl=function(a,x,b){return Math.max(a,Math.min(x,b))};
+var IM={};
+var DEFDOCK=[{n:'الخرائط',p:'@maps'},{n:'الهاتف',p:'@dial'},{n:'التطبيقات',p:'@apps'},{n:'YouTube',p:'com.google.android.youtube'},{n:'Chrome',p:'com.android.chrome'}];
+var DEF={th:'ai',gs:'bar',fx:'auto',snd:true,vol:1,rate:.85,cs:100,cy:0,tx:["رحلة موفقة","اربط حزام الأمان","بسم الله توكلت على الله","سر بهدوء، الوصول أهم"],sx:{},dk:DEFDOCK};
+var st={};for(var k0 in DEF)st[k0]=S.get(k0,cp(DEF[k0]));
+if(!st.sx)st.sx={};if(!Array.isArray(st.dk)||!st.dk.length||!st.dk[0].p)st.dk=cp(DEFDOCK);
+function save(){for(var k in st)S.set(k,st[k])}
+var TH={
+ p1:{n:'🌧 مطر — غابة',img:'p1',fx:'rain'},
+ t1:{n:'⛈ رعد — غابة',img:'p1',fx:'storm'},
+ p2:{n:'🏜 غروب صخري',img:'p2'},
+ p3:{n:'🍂 خريف',img:'p3'},
+ u1:{n:'⛰ جبال',img:'u1',slot:1},
+ u2:{n:'❄ ثلج',img:'u2',slot:1,fx:'snow'},
+ u3:{n:'🌸 ربيع',img:'u3',slot:1}};
+var GS={bar:'شريط',dial:'قوس',ring:'حلقة',leds:'أضواء F1',digital:'رقمي فقط'};
+var SX=[['stop','متوقف','المركبة متوقفة — رحلة موفقة'],['slow','سرعة منخفضة (1–50)','سر بهدوء'],['mid','سرعة متوسطة (50–90)','طريق آمن، حافظ على مسافتك'],['fast','سرعة عالية (90–120)','انتبه، السرعة مرتفعة'],['over','تجاوز السرعة (+120)','⚠ خفف السرعة فوراً'],['rain','طقس: مطر','الطريق مبلل، خفف السرعة'],['snow','طقس: ثلج','طريق ثلجي، قد بحذر'],['storm','طقس: رعد','عاصفة رعدية، انتبه']];
+var SXd={};SX.forEach(function(x){SXd[x[0]]=x[2]});
+var duas=["رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا","سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ وَإِنَّا إِلَىٰ رَبِّنَا لَمُنقَلِبُونَ","رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي","رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ","حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ","رَبِّ أَدْخِلْنِي مُدْخَلَ صِدْقٍ وَأَخْرِجْنِي مُخْرَجَ صِدْقٍ","بِسْمِ اللَّهِ تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ","اللَّهُمَّ إِنَّا نَسْأَلُكَ فِي سَفَرِنَا هَذَا الْبِرَّ وَالتَّقْوَى، وَمِنَ الْعَمَلِ مَا تَرْضَى","رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا","رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا","اللَّهُمَّ هَوِّنْ عَلَيْنَا سَفَرَنَا هَذَا وَاطْوِ عَنَّا بُعْدَهُ","لَا إِلَٰهَ إِلَّا أَنتَ سُبْحَانَكَ إِنِّي كُنتُ مِنَ الظَّالِمِينَ"];
+var days=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"],mon=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+var speed=0,spT=0,gpsLive=!!AND,gpsAt=Date.now(),lastR=-1;
+var WEB={'com.google.android.youtube':'https://www.youtube.com','com.android.chrome':'https://www.google.com'};
+
+/* icons */
+var ICO={gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>',
+ wifi:'<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.7 16a5 5 0 0 1 6.6 0"/><circle cx="12" cy="19.2" r="1.2" fill="currentColor"/>',
+ bt:'<path d="M7 7.5l10 9-5 4.2V3.3l5 4.2-10 9"/>',
+ gps:'<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+ map:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',
+ snd:'<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+ mute:'<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>',
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+ apps:'<path d="M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h5v5h-5z"/>'};
+function svg(n){return '<svg viewBox="0 0 24 24">'+ICO[n]+'</svg>'}
+$('h_set').innerHTML=svg('gear');$('h_wifi').innerHTML=svg('wifi');$('h_bt').innerHTML=svg('bt');$('h_gps').innerHTML=svg('gps');$('h_map').innerHTML=svg('map');
+function sndIcon(){$('sndb').innerHTML=svg(st.snd?'snd':'mute')}
+
+/* sizes (JS instead of CSS clamp/min/max for old WebView) */
+function sizes(){var short=H<=520,r=document.documentElement.style,v=function(n,x){r.setProperty(n,x+'px')};
+ v('--clock',short?cl(46,.22*H,120):cl(54,Math.min(.19*H,.15*W),170));
+ v('--date',cl(14,3*Math.min(W,H)/100,24));v('--stat',short?13:cl(14,3*Math.min(W,H)/100,20));
+ v('--num',short?cl(40,.13*H,100):cl(56,.17*H,130));v('--unit',cl(15,.034*H,26));
+ v('--dua',cl(18,Math.min(.046*H,.05*W),38));
+ v('--bari',short?cl(12,.05*H,24):cl(16,.045*H,32));v('--scf',cl(11,2.2*Math.min(W,H)/100,15));
+ v('--led',cl(14,.034*H,26));v('--apx',short?26:cl(34,.06*H,48));v('--gsv',short?cl(90,.32*H,400):cl(120,.46*H,400))}
+
+/* toast & navigation */
+function toast(m,ms){var e=$('toast');e.textContent=m;e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(function(){e.style.opacity=0},ms||2200)}
+var cur_scr='drive',drawerFrom='menu';
+var PARENT={themes:'menu',texts:'menu',conn:'menu',shortcuts:'menu',menu:'drive'};
+function go(s){document.querySelectorAll('.scr').forEach(function(e){e.classList.remove('on')});$(s).classList.add('on');cur_scr=s;
+ if(s==='drive'){rotStatus();nextDua();setTimeout(fit,50)}else stopDua();
+ if(s==='themes')renderThemes();if(s==='texts'){renderSx();renderAu()}if(s==='shortcuts')renderSk()}
+function back(){go(cur_scr==='drawer'?drawerFrom:(PARENT[cur_scr]||'drive'))}
+window.onBackBtn=function(){if(cur_scr!=='drive')back();else go('menu')};
+window.onHome=function(){go('drive')};
+function homeSet(){if(AND)AND.openSettings('home');else toast('يعمل في تطبيق أندرويد')}
+
+/* gauge */
+function buildGauge(){var g=$('gauge'),s=st.gs,i,h='';
+ if(s==='bar'){h='<div id="bar">';for(i=0;i<14;i++)h+='<i></i>';h+='<i class="red"></i><i class="red"></i></div><div class="sc">';[0,40,80,120,160,200,240].forEach(function(x){h+='<span>'+x+'</span>'});h+='</div>'}
+ else if(s==='dial')h='<svg viewBox="0 0 300 165"><path d="M20 150A130 130 0 0 1 280 150" fill="none" stroke="#ffffff30" stroke-width="16" stroke-linecap="round"/><path id="gv" d="M20 150A130 130 0 0 1 280 150" fill="none" stroke="#34d399" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 500"/></svg>';
+ else if(s==='ring')h='<svg viewBox="0 0 160 160" style="width:70%"><circle cx="80" cy="80" r="64" fill="none" stroke="#ffffff30" stroke-width="12"/><circle id="gv" cx="80" cy="80" r="64" fill="none" stroke="#34d399" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 403" transform="rotate(-90 80 80)"/></svg>';
+ else if(s==='leds'){h='<div id="leds">';for(i=0;i<15;i++)h+='<i></i>';h+='</div>'}
+ g.innerHTML=h;upd()}
+var lastS='';
+function upd(){var f=Math.min(speed/240,1);$('n').textContent=Math.round(speed);var ss=stState();if(ss!==lastS){lastS=ss;rotStatus()}
+ var g=$('gv');if(g){var L=st.gs==='dial'?408:403;g.setAttribute('stroke-dasharray',(f*L)+' 500');g.setAttribute('stroke',f>.7?'#e04a35':'#34d399')}
+ var kids=$('gauge').querySelectorAll('#bar i,#leds i'),n=Math.round(f*kids.length);for(var i=0;i<kids.length;i++)kids[i].classList.toggle('on',i<n)}
+$('sim').oninput=function(e){gpsLive=false;speed=+e.target.value;upd()};
+window.onSpeed=function(v){gpsLive=true;gpsAt=Date.now();spT=v};
+var watch=null;
+function tgGps(){if(AND){AND.openSettings('loc');return}
+ if(!navigator.geolocation){toast('الموقع غير مدعوم هنا');return}
+ if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null;gpsLive=false;return}
+ watch=navigator.geolocation.watchPosition(function(p){if(p.coords.speed!==null&&p.coords.speed!==undefined){gpsLive=true;gpsAt=Date.now();spT=p.coords.speed*3.6;$('sim').value=spT}},function(){toast('تعذر تحديد الموقع')},{enableHighAccuracy:true})}
+function tg(k){if(!AND){toast('تغيير '+(k==='wifi'?'الواي فاي':'البلوتوث')+' يعمل في تطبيق أندرويد');return}
+ var r=AND.toggle(k);setTimeout(refreshState,600);if(r<0)toast('تم فتح الإعدادات لتغيير الحالة')}
+function refreshState(){var s={wifi:1,bt:1,gps:1};if(AND){try{s=JSON.parse(AND.state())}catch(e){}}
+ ['wifi','bt','gps'].forEach(function(k){$('h_'+k).className='ib '+(s[k]?'':'off')})}
+
+/* clock */
+function tick(){var d=new Date(),h=d.getHours(),m=d.getMinutes();$('ct').textContent=(h%12||12)+':'+(m<10?'0':'')+m;$('ap').textContent=h>=12?'م':'ص';$('date').textContent=days[d.getDay()]+'، '+d.getDate()+' '+mon[d.getMonth()]+' '+d.getFullYear()}
+
+/* status text */
+var ti=0,di=0;
+function cur(){if(st.th!=='ai')return TH[st.th]?st.th:'p3';var h=new Date().getHours();if(speed>150)return'p2';return['p3','p2','p1'][h%3]}
+function fxNow(){var T=TH[cur()];return st.fx==='auto'?T.fx:st.fx==='none'?null:st.fx}
+function stState(){var w=fxNow();if(speed<1)return'stop';if(speed>=120)return'over';if(w)return w;return speed<50?'slow':speed<90?'mid':'fast'}
+function stText(){var k=stState(),b=st.sx[k]||SXd[k];if(k==='stop'||k==='slow'||k==='mid'){var a=[b].concat(st.tx);return a[ti++%a.length]}return b}
+function rotStatus(){var e=$('status');e.style.opacity=0;setTimeout(function(){e.textContent=stText();e.style.opacity=1},350)}
+
+/* spoken duas: user audio -> bundled audio -> native TTS / web TTS -> timed text */
+var duaTimer=null,uiv=!!AND,curA=null,ttsDone=null,ttsFail=null,ttsStarted=false,warnedK='';
+var SMSG={unsupported:'هذا العارض لا يدعم النطق. افتح التطبيق على أندرويد أو أضف تسجيلات للأدعية',novoice:'لا يوجد صوت عربي في جهازك. ثبّت «Google Text-to-speech» مع العربية',silent:'لم يبدأ النطق. أضف تسجيلات للأدعية أو افتح إعدادات النطق'};
+function warn(k,msg){if(warnedK!==k){warnedK=k;toast(msg||SMSG[k],6000)}}
+function pad(n){return n<10?'0'+n:''+n}
+function nextDua(){clearTimeout(duaTimer);var d=$('dua'),idx=di++%duas.length,txt=duas[idx];d.textContent=txt;d.style.opacity=1;playDua(txt,idx)}
+function afterDua(){$('dua').style.opacity=0;clearTimeout(duaTimer);duaTimer=setTimeout(nextDua,1000)}
+function timed(txt){clearTimeout(duaTimer);duaTimer=setTimeout(afterDua,Math.max(6000,txt.length*150))}
+function stopAudio(){if(curA){curA.onended=null;curA.onerror=null;try{curA.pause()}catch(e){}curA=null}ttsDone=null;ttsFail=null}
+function stopDua(){clearTimeout(duaTimer);stopAudio();try{if(AND)AND.stopSpeak();else window.speechSynthesis.cancel()}catch(e){}}
+function pAudio(src,fail){var a=new Audio(src),ok=false,dn=false;curA=a;a.volume=st.vol;
+ var bad=function(){if(dn)return;dn=true;clearTimeout(w);fail()};
+ a.onended=function(){if(dn)return;dn=true;clearTimeout(w);afterDua()};a.onerror=bad;a.onplaying=function(){ok=true};
+ var w=setTimeout(function(){if(!ok)bad()},4000);
+ var p=a.play();if(p&&p.catch)p.catch(bad)}
+var ttsSeq=0,ttsCur=0;
+function pNative(txt,fail){ttsStarted=false;var dn=false,id=++ttsSeq;ttsCur=id;
+ var bad=function(m){if(dn)return;dn=true;clearTimeout(w);if(m==='no_voice')warn('novoice');else warn('silent');fail()};
+ ttsDone=function(){if(dn)return;dn=true;clearTimeout(w);afterDua()};ttsFail=bad;
+ var w=setTimeout(function(){if(!ttsStarted)bad('silent')},5000);
+ AND.speak(txt,st.vol,st.rate,''+id)}
+function pWeb(txt,fail){var ss=window.speechSynthesis;
+ if(!ss||typeof SpeechSynthesisUtterance==='undefined'){warn('unsupported');return fail()}
+ var vs=ss.getVoices(),v=null;for(var i=0;i<vs.length;i++)if(/^ar/i.test(vs[i].lang)){v=vs[i];break}
+ if(vs.length&&!v){warn('novoice');return fail()}
+ var done=false,started=false,wd,sw;
+ var fin=function(){if(done)return;done=true;clearTimeout(wd);clearTimeout(sw);afterDua()};
+ var u=new SpeechSynthesisUtterance(txt);u.lang='ar-SA';if(v)u.voice=v;u.rate=st.rate;u.volume=st.vol;
+ u.onstart=function(){started=true};u.onend=fin;
+ u.onerror=function(e){if(done)return;done=true;clearTimeout(wd);clearTimeout(sw);warn('silent','خطأ في الصوت: '+(e&&e.error||'غير معروف'));fail()};
+ sw=setTimeout(function(){if(!started&&!done){done=true;clearTimeout(wd);try{ss.cancel()}catch(e){}warn('silent');fail()}},4000);
+ wd=setTimeout(fin,txt.length*230+5000);ss.cancel();ss.speak(u)}
+function playDua(txt,idx){clearTimeout(duaTimer);stopAudio();
+ if(!(uiv&&st.snd&&st.vol>0))return timed(txt);
+ var steps=[],mine=S.get('au_'+idx,null);
+ if(mine)steps.push(function(f){pAudio(mine,f)});
+ if(AND)steps.push(function(f){pAudio('audio/dua_'+pad(idx+1)+'.mp3',f)});
+ steps.push(function(f){AND?pNative(txt,f):pWeb(txt,f)});
+ var run=function(i){if(i>=steps.length)return timed(txt);steps[i](function(){run(i+1)})};run(0)}
+window.onTtsStart=function(id){if(+id===ttsCur)ttsStarted=true};
+window.onTtsDone=function(id){if(+id===ttsCur&&ttsDone)ttsDone()};
+window.onTtsError=function(id,m){if(+id===ttsCur&&ttsFail)ttsFail(m)};
+function toggleSnd(){st.snd=!st.snd;save();sndIcon();if(!st.snd)stopDua();nextDua()}
+addEventListener('pointerdown',function(){if(!uiv){uiv=true;if(st.snd)nextDua()}});
+document.addEventListener('visibilitychange',function(){if(document.hidden)stopDua();else if(cur_scr==='drive')nextDua()});
+function testVoice(){uiv=true;var o=$('diag');
+ if(AND){o.textContent='جارٍ اختبار صوت الجهاز العربي…';ttsStarted=false;var tid=++ttsSeq;ttsCur=tid;
+  ttsDone=function(){o.textContent='✅ نجح الاختبار: الصوت العربي يعمل';ttsDone=null};
+  ttsFail=function(m){o.textContent=m==='no_voice'?'❌ لا يوجد صوت عربي. اضغط «إعدادات النطق» وثبّت العربية.':'❌ تعذر النطق';ttsFail=null};
+  AND.speak('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',st.vol,st.rate,''+tid);return}
+ var ss=window.speechSynthesis;if(!ss){o.textContent='❌ هذا العارض لا يدعم النطق. استخدم تطبيق أندرويد.';return}
+ var vs=ss.getVoices(),ar=vs.filter(function(x){return /^ar/i.test(x.lang)});o.textContent='الأصوات: '+vs.length+' — العربية: '+ar.length+' … جارٍ الاختبار';
+ var u=new SpeechSynthesisUtterance('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ');u.lang='ar-SA';if(ar[0])u.voice=ar[0];u.volume=st.vol;var ok=false;
+ u.onstart=function(){ok=true;o.textContent+=' ✅ بدأ النطق'};u.onend=function(){o.textContent+=' ✔ انتهى'};u.onerror=function(e){o.textContent+=' ❌ خطأ: '+(e&&e.error)};
+ ss.cancel();ss.speak(u);setTimeout(function(){if(!ok)o.textContent+=' ❌ لم يبدأ النطق'},3500)}
+
+/* files */
+function pickFile(acc,cb){var f=document.createElement('input');f.type='file';f.accept=acc;f.style.display='none';document.body.appendChild(f);f.onchange=function(){var file=f.files[0];document.body.removeChild(f);if(file)cb(file)};f.click()}
+function readURL(file,cb){var r=new FileReader();r.onload=function(){cb(r.result)};r.readAsDataURL(file)}
+function pickSlot(key){pickFile('image/*',function(file){readURL(file,function(u){var im=new Image();im.onload=function(){var sc=Math.min(1,1920/Math.max(im.width,im.height)),x=document.createElement('canvas');x.width=im.width*sc;x.height=im.height*sc;x.getContext('2d').drawImage(im,0,0,x.width,x.height);var d=x.toDataURL('image/jpeg',.85),n=new Image();
+  n.onload=function(){IM[key]=n;if(!S.set('ph_'+key,d))toast('لا توجد مساحة كافية لحفظ الصورة',4000);var k=Object.keys(TH).filter(function(q){return TH[q].img===key})[0];st.th=k;save();renderThemes()};n.src=d};im.src=u})})}
+function pickAudio(i){pickFile('audio/*',function(file){if(file.size>1800000){toast('الملف كبير. اختر ملفاً أقل من 1.8 ميغابايت',4000);return}
+ readURL(file,function(u){if(S.set('au_'+i,u)){toast('تم حفظ صوت الدعاء');renderAu()}else toast('لا توجد مساحة كافية لحفظ الملف',4000)})})}
+
+/* settings UI */
+function mkb(t,sel,fn){var b=document.createElement('button');b.textContent=t;if(sel)b.className='sel';b.onclick=fn;return b}
+function renderThemes(){var l=$('thl');l.innerHTML='';$('rcs').value=st.cs;$('rcy').value=st.cy;
+ l.appendChild(mkb('🤖 ذكاء صناعي',st.th==='ai',function(){st.th='ai';save();renderThemes()}));
+ Object.keys(TH).forEach(function(k){var T=TH[k],miss=T.slot&&!(IM[T.img]&&IM[T.img].naturalWidth);
+  l.appendChild(mkb(T.n+(miss?' ＋ أضف صورة':''),k===st.th,function(){if(miss){pickSlot(T.img);return}st.th=k;save();renderThemes()}))});
+ var g=$('gsl');g.innerHTML='';Object.keys(GS).forEach(function(k){g.appendChild(mkb(GS[k],k===st.gs,function(){st.gs=k;save();buildGauge();renderThemes()}))});
+ var f=$('fxl');f.innerHTML='';[['auto','تلقائي'],['none','بدون'],['rain','مطر'],['snow','ثلج'],['storm','رعد']].forEach(function(a){f.appendChild(mkb(a[1],a[0]===st.fx,function(){st.fx=a[0];save();renderThemes()}))})}
+function renderSx(){var l=$('sxl');l.innerHTML='';$('ta').value=st.tx.join('\n');
+ SX.forEach(function(x){var lb=document.createElement('label');lb.className='lbl';lb.textContent=x[1];var i=document.createElement('input');i.className='inp sxi';i.dataset.k=x[0];i.value=st.sx[x[0]]||x[2];lb.appendChild(i);l.appendChild(lb)});
+ $('vol').value=st.vol*100;$('rate').value=st.rate*100;$('ttsbtn').style.display=AND?'block':'none'}
+function saveTexts(){var t=$('ta').value.split('\n').map(function(s){return s.trim()}).filter(Boolean);st.tx=t.length?t:DEF.tx;
+ document.querySelectorAll('.sxi').forEach(function(i){var v=i.value.trim();st.sx[i.dataset.k]=v===SXd[i.dataset.k]?'':v});save();toast('تم الحفظ');rotStatus()}
+function renderAu(){var l=$('aul');l.innerHTML='';duas.forEach(function(d,i){var has=!!S.get('au_'+i,null),r=document.createElement('div');r.className='item';
+ var s=document.createElement('span');s.textContent=(has?'✅ ':'')+(i+1)+'. '+d.split(' ').slice(0,4).join(' ');r.appendChild(s);
+ var b=document.createElement('button');b.textContent='📎';b.onclick=function(){pickAudio(i)};r.appendChild(b);
+ var x=document.createElement('button');x.textContent='✕';x.onclick=function(){S.del('au_'+i);renderAu()};r.appendChild(x);l.appendChild(r)})}
+function resetAll(){for(var k in DEF)st[k]=cp(DEF[k]);save();renderThemes();renderDock();buildGauge();sndIcon();toast('تمت استعادة الإعدادات الافتراضية')}
+
+/* dock + app drawer */
+var ICN={},APPS=null,pinMode=false;
+var SAMPLE=[{n:'Chrome',p:'com.android.chrome'},{n:'YouTube',p:'com.google.android.youtube'},{n:'Maps',p:'com.google.android.apps.maps'},{n:'WhatsApp',p:'com.whatsapp'},{n:'Spotify',p:'com.spotify.music'},{n:'Settings',p:'com.android.settings'}];
+function mkIcon(a){var d=document.createElement('div');d.className='ic';
+ if(a.p==='@maps')d.innerHTML=svg('map');else if(a.p==='@dial')d.innerHTML=svg('phone');else if(a.p==='@apps')d.innerHTML=svg('apps');
+ else{var sp=document.createElement('span');sp.textContent=(a.n||'?').charAt(0);d.appendChild(sp);
+  if(AND){var im=document.createElement('img');im.style.display='none';im.onload=function(){im.style.display='block';sp.style.display='none'};d.appendChild(im);
+   if(ICN[a.p]!==undefined){if(ICN[a.p])im.src=ICN[a.p]}else setTimeout(function(){var u='';try{u=AND.getIcon(a.p)}catch(e){}ICN[a.p]=u;if(u)im.src=u},0)}}
+ return d}
+function openApp(a){var p=a.p;
+ if(p==='@apps'){openDrawer(false,'drive');return}
+ if(p==='@maps'){if(AND)AND.openMaps();else window.open('https://maps.google.com','_blank');return}
+ if(p==='@dial'){if(AND)AND.dial();else window.open('tel:','_blank');return}
+ if(p==='com.google.android.youtube'||a.n==='YouTube'){showYoutube();return}
+ if(AND){if(!AND.launch(p))toast('التطبيق غير مثبت: '+a.n)}
+ else{if(WEB[p])window.open(WEB[p],'_blank');else toast('في تطبيق أندرويد يفتح «'+a.n+'»')}}
+function showYoutube(){document.querySelectorAll('.scr').forEach(function(e){e.classList.remove('on')});$('youtube').classList.add('on');$('ytframe').src='https://m.youtube.com';}
+function closeYoutube(){$('youtube').classList.remove('on');$('drive').classList.add('on');$('ytframe').src='about:blank'}
+function reloadYoutube(){$('ytframe').src='https://m.youtube.com';}
+function renderDock(){var d=$('dock');d.innerHTML='';st.dk.forEach(function(a){var e=document.createElement('div');e.className='apx';e.appendChild(mkIcon(a));e.appendChild(document.createTextNode(a.n));e.onclick=function(){openApp(a)};d.appendChild(e)})}
+function renderSk(){var l=$('skl');l.innerHTML='';st.dk.forEach(function(a,i){var r=document.createElement('div');r.className='item';var s=document.createElement('span');s.textContent=a.n;r.appendChild(s);
+ var up=document.createElement('button');up.textContent='›';up.onclick=function(){if(i>0){var t=st.dk[i-1];st.dk[i-1]=st.dk[i];st.dk[i]=t;save();renderSk();renderDock()}};r.appendChild(up);
+ var dn=document.createElement('button');dn.textContent='‹';dn.onclick=function(){if(i<st.dk.length-1){var t=st.dk[i+1];st.dk[i+1]=st.dk[i];st.dk[i]=t;save();renderSk();renderDock()}};r.appendChild(dn);
+ var x=document.createElement('button');x.textContent='✕';x.onclick=function(){st.dk.splice(i,1);save();renderSk();renderDock()};r.appendChild(x);l.appendChild(r)})}
+function openDrawer(pin,from){pinMode=pin;drawerFrom=from;$('dtitle').textContent=pin?'اختر تطبيقاً لإضافته للشريط':'كل التطبيقات';$('dq').value='';
+ if(!APPS){try{APPS=AND?JSON.parse(AND.getApps()):SAMPLE}catch(e){APPS=SAMPLE}}go('drawer');renderDrawer()}
+function renderDrawer(){var q=$('dq').value.trim().toLowerCase(),g=$('dgrid');g.innerHTML='';
+ (APPS||[]).filter(function(a){return !q||a.n.toLowerCase().indexOf(q)>=0}).forEach(function(a){var t=document.createElement('div');t.className='dt';t.appendChild(mkIcon(a));t.appendChild(document.createTextNode(a.n));
+  t.onclick=function(){if(pinMode){st.dk.push({n:a.n,p:a.p});save();renderDock();toast('أُضيف «'+a.n+'» إلى الشريط');go('shortcuts')}else openApp(a)};g.appendChild(t)})}
+
+/* ===== scene ===== */
+var cv=$('cv'),c=cv.getContext('2d'),W=innerWidth,H=innerHeight;
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;sizes()}
+addEventListener('resize',function(){rs();setTimeout(fit,60)});
+var PHOTOS={p1:'img/p1.jpg',p2:'img/p2.jpg',p3:'img/p3.jpg'};
+for(var pk in PHOTOS){var pi=new Image();pi.src=PHOTOS[pk];IM[pk]=pi}
+['u1','u2','u3'].forEach(function(k){var d=S.get('ph_'+k,null);if(d){var i=new Image();i.onload=function(){renderThemes()};i.src=d;IM[k]=i}});
+var parts=[];for(var pj=0;pj<170;pj++)parts.push({x:Math.random(),y:Math.random(),z:Math.random()});
+var flash=0,nextF=3,tmr=0,bx=0,gOff=0,last=performance.now();
+var G={yt:250,hc:100,cw:120},M={nb:150,bt:300};
+var MD={p1:[.54,3.66],p2:[.593,3.86],p3:[.555,3.77],def:[.55,3.8]},AR=1.232,RATIO=.32;
+var ac=null;addEventListener('pointerdown',function(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
+function thunder(){if(!ac)return;var n=ac.sampleRate*3,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.2);var s=ac.createBufferSource();s.buffer=b;var f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=200;var g=ac.createGain();g.gain.value=st.vol;s.connect(f);f.connect(g);g.connect(ac.destination);s.start()}
+function fit(){if(!$('drive').classList.contains('on'))return;var nb=$('spd').getBoundingClientRect().bottom,dk=$('dock').getBoundingClientRect().top,bt=dk;
+ if(H>W)bt=Math.min(dk,$('L').getBoundingClientRect().top,$('R').getBoundingClientRect().top);M={nb:nb,bt:bt}}
+function geom(T,im){var yt=M.bt-6-st.cy*H/100,avail=Math.max(50,yt-M.nb-8),want=Math.min(avail*AR,W*.46)*st.cs/100,
+ iw=im.naturalWidth,ih=im.naturalHeight,R=MD[T.img]||MD.def,cover=Math.max(W/iw,H/ih),need=(want/(RATIO*R[1]*iw)+(H-yt)/ih)/(1-R[0]),
+ s=Math.min(Math.max(cover,need),cover*2.4),sw=iw*s,sh=ih*s,y0=H-sh,yf=(yt-y0)/sh,rw=Math.max(R[1]*(yf-R[0])*sw,60),cw=Math.min(want,RATIO*rw);
+ return {yt:yt,s:s,sw:sw,sh:sh,y0:y0,cw:cw,hc:cw/AR,vy:y0+R[0]*sh}}
+function applyCar(){var b=H-G.yt,car=$('car').style,sd=$('shadow').style;car.height=G.hc+'px';car.bottom=b+'px';sd.width=(G.cw*1.3)+'px';sd.height=(G.hc*.16)+'px';sd.bottom=(b-G.hc*.07)+'px'}
+function carMotion(t){var bn=Math.sin(t/260)*Math.min(speed/70,1.6);$('car').style.transform='translateX(-50%) translateY('+bn+'px)'}
+/* converging guide lines: a triangle around the car whose dashes flow forward with speed */
+function guides(dt){var cw=G.cw,yt=G.yt,hc=G.hc,ax=W/2,wheelY=yt+hc*.34;
+ /* White perspective lane marks aligned beside the car tyres. They remain still at standstill. */
+ if(speed>1)gOff=(gOff+dt*(speed*.9))%42;
+ c.save();c.lineCap='round';c.setLineDash([25,17]);c.lineDashOffset=-gOff;
+ [-1,1].forEach(function(side){var topX=ax+side*Math.min(cw*1.55,W*.44),wheelX=ax+side*cw*.47;
+  c.strokeStyle='rgba(255,255,255,.94)';c.lineWidth=Math.max(2,W*.0035);c.beginPath();c.moveTo(topX,yt+2);c.lineTo(wheelX,Math.min(H-8,wheelY));c.stroke();
+  c.setLineDash([]);c.strokeStyle='rgba(255,255,255,.32)';c.lineWidth=1.5;c.beginPath();c.moveTo(topX,yt+2);c.lineTo(wheelX,Math.min(H-8,wheelY));c.stroke();c.setLineDash([25,17]);c.lineDashOffset=-gOff;
+ });c.restore()}
+function weather(T,dt,t){var w=st.fx==='auto'?T.fx:st.fx==='none'?null:st.fx;if(!w)return;var i,p;
+ if(w==='snow'){c.fillStyle='rgba(255,255,255,.9)';for(i=0;i<parts.length;i++){p=parts[i];p.y+=dt*(.07+.14*p.z);p.x+=Math.sin(t/900+p.z*9)*.0007;if(p.y>1){p.y=0;p.x=Math.random()}p.x=(p.x+1)%1;c.beginPath();c.arc(p.x*W,p.y*H,.8+p.z*3.2,0,7);c.fill()}}
+ else{c.strokeStyle='rgba(255,255,255,.8)';for(i=0;i<parts.length;i++){p=parts[i];p.y+=dt*(1.1+p.z*.9)*(w==='storm'?1.3:1);p.x-=dt*.12;if(p.y>1){p.y=0;p.x=Math.random()}p.x=(p.x+1)%1;c.lineWidth=.6+p.z;c.globalAlpha=.25+p.z*.35;c.beginPath();c.moveTo(p.x*W,p.y*H);c.lineTo(p.x*W-4*(1+p.z),p.y*H+12+22*p.z);c.stroke();c.globalAlpha=1}}
+ if(w==='storm'){nextF-=dt;if(nextF<0){flash=1;nextF=3+Math.random()*7;tmr=.3+Math.random()*1.2;bx=W*(.15+Math.random()*.7)}
+  if(tmr>0){tmr-=dt;if(tmr<=0)thunder()}
+  if(flash>0){c.fillStyle='rgba(235,240,255,'+flash*.55+')';c.fillRect(0,0,W,H);if(flash>.5){c.strokeStyle='rgba(255,255,255,'+flash+')';c.lineWidth=3;c.beginPath();var x=bx,y=0;c.moveTo(x,y);while(y<H*.4){y+=H*.04;x+=(Math.random()-.5)*W*.04;c.lineTo(x,y)}c.stroke()}flash=Math.max(0,flash-dt*2.6)}}}
+function frame(t){var dt=Math.min((t-last)/1000,.05);last=t;
+ if(gpsLive){if(AND&&Date.now()-gpsAt>6000)spT=0;speed+=(spT-speed)*Math.min(1,dt*5);if(Math.abs(speed-spT)<.3)speed=spT;var r=Math.round(speed);if(r!==lastR){lastR=r;upd()}}
+ if(!$('drive').classList.contains('on')){requestAnimationFrame(frame);return}
+ var T=TH[cur()],im0=IM[T.img],im=(im0&&im0.naturalWidth)?im0:IM.p3;
+ if(!im||!im.naturalWidth){c.fillStyle='#0b1118';c.fillRect(0,0,W,H);requestAnimationFrame(frame);return}
+ G=geom(T,im);applyCar();
+ var jit=Math.sin(t/37)*Math.min(speed/240,1)*1.3;c.imageSmoothingQuality='high';c.drawImage(im,(W-G.sw)/2,G.y0+jit,G.sw,G.sh);
+ weather(T,dt,t);
+ var g=c.createLinearGradient(0,H*.5,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.45)');c.fillStyle=g;c.fillRect(0,H*.5,W,H*.5);
+ guides(dt);carMotion(t);requestAnimationFrame(frame)}
+
+/* init */
+rs();tick();setInterval(tick,10000);sndIcon();buildGauge();renderDock();renderThemes();renderSx();renderAu();
+if(AND)$('simbox').style.display='none';
+refreshState();setInterval(refreshState,3000);setInterval(fit,400);
+rotStatus();setInterval(rotStatus,6000);nextDua();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
