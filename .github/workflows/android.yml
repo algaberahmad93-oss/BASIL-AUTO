@@ -40,7 +40,7 @@ jobs:
       - name: Build signed release APK
         env:
           BASIL_STORE_PASSWORD: ${{ secrets.BASIL_STORE_PASSWORD }}
-          BASIL_KEY_ALIAS: ${{ secrets.BASIL_KEY_ALIAS }}
+          BASIL_KEY_ALIAS: basilauto
           BASIL_KEY_PASSWORD: ${{ secrets.BASIL_KEY_PASSWORD }}
         run: gradle assembleRelease
 
