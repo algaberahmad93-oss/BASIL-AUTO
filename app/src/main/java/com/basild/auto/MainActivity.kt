@@ -262,7 +262,9 @@ class MainActivity : Activity(), LocationListener {
             "الثيمات والخلفيات",
             "شكل عداد السرعة",
             "إظهار / إخفاء YouTube",
-            "التطبيقات المثبتة"
+            "التطبيقات المثبتة",
+            "حجم نافذة YouTube",
+            "التحقق من تحديث التطبيق"
         )
         AlertDialog.Builder(this)
             .setTitle("إعدادات BASIL AUTO")
@@ -272,6 +274,8 @@ class MainActivity : Activity(), LocationListener {
                     1 -> chooseSpeedStyle()
                     2 -> toggleYouTube()
                     3 -> showAllApps()
+                    4 -> chooseYouTubeSize()
+                    5 -> checkForUpdate()
                 }
             }
             .setNegativeButton("إغلاق", null)
@@ -377,6 +381,27 @@ class MainActivity : Activity(), LocationListener {
         }
     }
 
+    private fun chooseYouTubeSize() {
+        val seek = SeekBar(this).apply { max = 55; progress = youtubeScale - 40 }
+        val label = TextView(this).apply { text = "حجم YouTube: $youtubeScale%"; setTextColor(Color.WHITE) }
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) { youtubeScale = value + 40; label.text = "حجم YouTube: $youtubeScale%"; resizeYouTubeWindow() }
+            override fun onStartTrackingTouch(bar: SeekBar?) {}
+            override fun onStopTrackingTouch(bar: SeekBar?) {}
+        })
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(12), dp(20), dp(8)); addView(label); addView(seek) }
+        AlertDialog.Builder(this).setTitle("التحكم بحجم YouTube").setView(box).setPositiveButton("حفظ") { _, _ -> getSharedPreferences("basil_dashboard", MODE_PRIVATE).edit().putInt("youtube_scale", youtubeScale).apply() }.setNegativeButton("إغلاق", null).show()
+    }
+    private fun resizeYouTubeWindow() {
+        val browser = youtubeWebView ?: return
+        val params = browser.layoutParams as? FrameLayout.LayoutParams ?: return
+        params.width = (rootFrame.width * youtubeScale / 100f).toInt()
+        params.height = (rootFrame.height * youtubeScale / 100f).toInt()
+        browser.layoutParams = params
+    }
+    private fun checkForUpdate() {
+        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/algaberahmad93-oss/BASIL-AUTO/releases")))
+    }
     private fun createYouTubeBrowser(): WebView =
         WebView(this).apply {
             setBackgroundColor(Color.BLACK)
