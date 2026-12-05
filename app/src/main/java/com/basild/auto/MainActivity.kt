@@ -2,20 +2,20 @@ package com.basild.auto
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ActivityInfo
-import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.webkit.WebChromeClient
@@ -23,7 +23,6 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.*
-import android.content.res.ColorStateList
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -31,37 +30,50 @@ import java.util.Locale
 class MainActivity : Activity(), LocationListener {
     private lateinit var locationManager: LocationManager
     private lateinit var speedText: TextView
+    private lateinit var speedUnit: TextView
     private lateinit var gpsText: TextView
     private lateinit var clockText: TextView
     private lateinit var dhikrText: TextView
     private lateinit var appGrid: LinearLayout
+    private lateinit var rootFrame: FrameLayout
+    private lateinit var dashboard: LinearLayout
     private var youtubeWebView: WebView? = null
-    private var mapsWebView: WebView? = null
-    private lateinit var browserRow: LinearLayout
-    private lateinit var youtubeToggle: Button
-    private lateinit var mapsToggle: Button
+    private var youtubeLayer: FrameLayout? = null
+    private var youtubeOpen = false
+    private var themeIndex = 0
+    private var speedStyle = 0
     private val handler = Handler(Looper.getMainLooper())
     private var dhikrIndex = 0
 
+    private val themes = listOf(
+        intArrayOf(Color.rgb(8, 24, 42), Color.rgb(27, 55, 75), Color.rgb(7, 16, 29)),
+        intArrayOf(Color.rgb(15, 31, 35), Color.rgb(20, 66, 63), Color.rgb(5, 20, 24)),
+        intArrayOf(Color.rgb(35, 18, 30), Color.rgb(76, 35, 54), Color.rgb(18, 12, 24)),
+        intArrayOf(Color.rgb(25, 27, 42), Color.rgb(57, 61, 83), Color.rgb(11, 14, 25)),
+        intArrayOf(Color.rgb(35, 29, 17), Color.rgb(83, 63, 31), Color.rgb(18, 15, 10))
+    )
+    private val themeNames = arrayOf("أزرق ليلي", "أخضر", "عنابي", "فضي", "ذهبي")
     private val adhkar = listOf(
+        "رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ",
+        "اللهم اهدني وسددني",
         "سبحان الله وبحمده، سبحان الله العظيم",
         "أستغفر الله وأتوب إليه",
         "لا حول ولا قوة إلا بالله",
         "اللهم صل وسلم على نبينا محمد",
         "سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر",
-        "اللهم اغفر لي ولوالدي وللمؤمنين"
+        "اللهم إني أسألك العفو والعافية"
     )
 
     private val refreshTask = object : Runnable {
         override fun run() {
             if (::clockText.isInitialized) {
-                clockText.text = SimpleDateFormat("HH:mm  |  EEE  dd MMM", Locale.getDefault()).format(Date())
+                clockText.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
             }
             if (::dhikrText.isInitialized) {
                 dhikrText.text = adhkar[dhikrIndex % adhkar.size]
                 dhikrIndex++
             }
-            handler.postDelayed(this, 15000L)
+            handler.postDelayed(this, 20000L)
         }
     }
 
@@ -71,6 +83,9 @@ class MainActivity : Activity(), LocationListener {
         window.decorView.systemUiVisibility =
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        val prefs = getSharedPreferences("basil_dashboard", MODE_PRIVATE)
+        themeIndex = prefs.getInt("theme", 0).coerceIn(themes.indices)
+        speedStyle = prefs.getInt("speed_style", 0).coerceIn(0, 2)
         locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
         buildDashboard()
         handler.post(refreshTask)
@@ -78,174 +93,288 @@ class MainActivity : Activity(), LocationListener {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-    private fun gold() = Color.rgb(235, 190, 90)
-    private fun panel() = Color.rgb(20, 32, 47)
+    private fun gold() = Color.rgb(239, 195, 105)
+    private fun accent() = when (themeIndex) {
+        1 -> Color.rgb(92, 226, 186)
+        2 -> Color.rgb(244, 157, 190)
+        3 -> Color.rgb(155, 204, 245)
+        4 -> Color.rgb(255, 207, 112)
+        else -> Color.rgb(123, 207, 244)
+    }
 
     private fun buildDashboard() {
-        val root = LinearLayout(this).apply {
+        rootFrame = FrameLayout(this)
+        dashboard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(5), dp(10), dp(6))
-            setBackgroundColor(Color.rgb(7, 13, 22))
+            setPadding(dp(18), dp(8), dp(18), dp(8))
         }
+        applyThemeBackground()
 
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        header.addView(TextView(this).apply {
-            text = "BASIL AUTO"
-            textSize = 20f
-            setTextColor(gold())
-            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-        }, LinearLayout.LayoutParams(0, dp(38), 1f))
+        val settings = textButton("⚙") { showAppearanceSettings() }
+        header.addView(settings, LinearLayout.LayoutParams(dp(54), dp(48)).apply { marginEnd = dp(8) })
+        val wifi = TextView(this).apply {
+            text = "◉  Wi-Fi     ᛒ  Bluetooth"
+            textSize = 14f
+            setTextColor(accent())
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(wifi, LinearLayout.LayoutParams(0, dp(48), 1f))
+        val youtubeButton = textButton("▶  YouTube") { toggleYouTube() }
+        header.addView(youtubeButton, LinearLayout.LayoutParams(dp(125), dp(46)))
         clockText = TextView(this).apply {
-            textSize = 15f
+            textSize = 34f
             setTextColor(Color.WHITE)
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-        }
-        header.addView(clockText)
-        root.addView(header, LinearLayout.LayoutParams(-1, dp(40)))
-
-        val mainRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-        }
-
-        val speedPanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(5), dp(8), dp(5))
-            background = rounded(panel(), 18)
-        }
-        speedPanel.addView(TextView(this).apply {
-            text = "GPS SPEED"
-            textSize = 12f
-            setTextColor(Color.LTGRAY)
-        })
-        speedText = TextView(this).apply {
-            text = "--"
-            textSize = 62f
-            setTextColor(gold())
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
         }
-        speedPanel.addView(speedText)
-        speedPanel.addView(TextView(this).apply {
-            text = "KM/H"
+        header.addView(clockText, LinearLayout.LayoutParams(dp(150), dp(48)).apply { marginStart = dp(12) })
+        dashboard.addView(header, LinearLayout.LayoutParams(-1, dp(52)))
+
+        val middle = FrameLayout(this)
+        val centerStack = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        val speedTitle = TextView(this).apply {
+            text = "GPS SPEED"
             textSize = 13f
-            setTextColor(Color.WHITE)
-        })
-        gpsText = TextView(this).apply {
-            text = "بانتظار إشارة GPS"
-            textSize = 10f
+            letterSpacing = 0.18f
             setTextColor(Color.LTGRAY)
         }
-        speedPanel.addView(gpsText)
-        mainRow.addView(speedPanel, LinearLayout.LayoutParams(0, -1, 0.9f).apply {
-            marginEnd = dp(8)
-        })
-
-        val infoColumn = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        centerStack.addView(speedTitle)
+        speedText = TextView(this).apply {
+            text = "0"
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
+            textSize = when (speedStyle) { 1 -> 82f; 2 -> 54f; else -> 108f }
+            setShadowLayer(14f, 0f, 2f, Color.argb(150, 0, 0, 0))
+        }
+        centerStack.addView(speedText)
+        speedUnit = TextView(this).apply {
+            text = "كم/س"
+            textSize = 19f
+            setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         }
-        val dhikrPanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(5), dp(8), dp(5))
-            background = rounded(Color.rgb(26, 38, 48), 14)
-        }
-        dhikrPanel.addView(TextView(this).apply {
-            text = "ذِكْرٌ طَيِّب"
+        centerStack.addView(speedUnit)
+        gpsText = TextView(this).apply {
+            text = "بانتظار إشارة GPS"
             textSize = 11f
-            setTextColor(gold())
-        })
-        dhikrText = TextView(this).apply {
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+        }
+        centerStack.addView(gpsText)
+        middle.addView(centerStack, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+
+        val dhikrSide = TextView(this).apply {
             text = adhkar[0]
-            textSize = 14f
+            textSize = 19f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             maxLines = 2
+            setShadowLayer(5f, 1f, 2f, Color.BLACK)
         }
-        dhikrPanel.addView(dhikrText)
-        infoColumn.addView(dhikrPanel, LinearLayout.LayoutParams(-1, dp(58)).apply {
-            bottomMargin = dp(5)
+        dhikrText = dhikrSide
+        middle.addView(dhikrSide, FrameLayout.LayoutParams(-1, dp(48), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+            leftMargin = dp(110); rightMargin = dp(110); topMargin = dp(8)
         })
 
-        val actions = LinearLayout(this).apply { gravity = Gravity.CENTER }
-        mapsToggle = actionButton("إخفاء الخريطة") { toggleEmbeddedPanel(false) }
-        youtubeToggle = actionButton("إخفاء YouTube") { toggleEmbeddedPanel(true) }
-        actions.addView(mapsToggle, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(5) })
-        actions.addView(youtubeToggle, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(5) })
-        actions.addView(actionButton("التطبيقات") {
-            showAllApps()
-        }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        infoColumn.addView(actions, LinearLayout.LayoutParams(-1, dp(46)).apply {
-            bottomMargin = dp(5)
-        })
-
-        browserRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+        val gpsBadge = TextView(this).apply {
+            text = "● GPS"
+            textSize = 12f
+            setTextColor(accent())
             gravity = Gravity.CENTER
         }
-        mapsWebView = createEmbeddedBrowser("https://maps.google.com/maps?output=embed")
-        youtubeWebView = createEmbeddedBrowser("https://m.youtube.com")
-        browserRow.addView(mapsWebView, LinearLayout.LayoutParams(0, -1, 1f).apply {
-            marginEnd = dp(4)
-        })
-        browserRow.addView(youtubeWebView, LinearLayout.LayoutParams(0, -1, 1f))
-        infoColumn.addView(browserRow, LinearLayout.LayoutParams(-1, 0, 1f))
-        mainRow.addView(infoColumn, LinearLayout.LayoutParams(0, -1, 1.1f))
-        root.addView(mainRow, LinearLayout.LayoutParams(-1, 0, 1f).apply {
-            bottomMargin = dp(7)
-        })
+        middle.addView(gpsBadge, FrameLayout.LayoutParams(dp(76), dp(34), Gravity.BOTTOM or Gravity.START))
+        dashboard.addView(middle, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        val appTitle = TextView(this).apply {
-            text = "اختصارات التطبيقات"
-            textSize = 12f
-            setTextColor(gold())
-            gravity = Gravity.CENTER_VERTICAL
+        val footer = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(3), 0, 0)
         }
-        root.addView(appTitle, LinearLayout.LayoutParams(-1, dp(20)))
-        appGrid = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        val items = listOf(
+            Triple("＋", "إضافة", { showAllApps() }),
+            Triple("⚙", "الإعدادات", { showAppearanceSettings() }),
+            Triple("♫", "مشغل الموسيقى", { showMusicHint() }),
+            Triple("▦", "التطبيقات", { showAllApps() }),
+            Triple("▶", "YouTube", { toggleYouTube() })
+        )
+        items.forEachIndexed { index, item ->
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setOnClickListener { item.third() }
+                addView(TextView(this@MainActivity).apply {
+                    text = item.first
+                    textSize = 29f
+                    setTextColor(if (index == 2) Color.rgb(231, 160, 202) else accent())
+                    gravity = Gravity.CENTER
+                })
+                addView(TextView(this@MainActivity).apply {
+                    text = item.second
+                    textSize = 13f
+                    setTextColor(Color.WHITE)
+                    gravity = Gravity.CENTER
+                })
+            }
+            footer.addView(tile, LinearLayout.LayoutParams(0, dp(64), 1f))
+            if (index < items.lastIndex) {
+                val line = View(this).apply { setBackgroundColor(Color.argb(100, 235, 190, 120)) }
+                footer.addView(line, LinearLayout.LayoutParams(dp(1), dp(38)))
+            }
         }
-        root.addView(appGrid, LinearLayout.LayoutParams(-1, dp(68)))
-
-        setContentView(root)
+        dashboard.addView(footer, LinearLayout.LayoutParams(-1, dp(68)))
+        rootFrame.addView(dashboard, FrameLayout.LayoutParams(-1, -1))
+        setContentView(rootFrame)
         refreshAppLists(6)
     }
 
-    private fun sectionHeader(title: String, subtitle: String): LinearLayout =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(2), dp(3), dp(2), dp(2))
-            addView(TextView(this@MainActivity).apply {
-                text = title
-                textSize = 15f
-                setTextColor(gold())
-                typeface = Typeface.DEFAULT_BOLD
-            })
-            addView(TextView(this@MainActivity).apply {
-                text = subtitle
-                textSize = 10f
-                setTextColor(Color.GRAY)
-            })
+    private fun applyThemeBackground() {
+        dashboard.background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            themes[themeIndex]
+        )
+    }
+
+    private fun textButton(label: String, action: () -> Unit): TextView =
+        TextView(this).apply {
+            text = label
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(Color.argb(18, 255, 255, 255))
+                setStroke(dp(1), Color.argb(170, 239, 195, 105))
+                cornerRadius = dp(10).toFloat()
+            }
+            setOnClickListener { action() }
         }
+
+    private fun showAppearanceSettings() {
+        val choices = arrayOf(
+            "الثيمات والخلفيات",
+            "شكل عداد السرعة",
+            "إظهار / إخفاء YouTube",
+            "التطبيقات المثبتة"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("إعدادات BASIL AUTO")
+            .setItems(choices) { _, which ->
+                when (which) {
+                    0 -> chooseTheme()
+                    1 -> chooseSpeedStyle()
+                    2 -> toggleYouTube()
+                    3 -> showAllApps()
+                }
+            }
+            .setNegativeButton("إغلاق", null)
+            .show()
+    }
+
+    private fun chooseTheme() {
+        AlertDialog.Builder(this)
+            .setTitle("اختر الثيم والخلفية")
+            .setSingleChoiceItems(themeNames, themeIndex) { dialog, which ->
+                themeIndex = which
+                getSharedPreferences("basil_dashboard", MODE_PRIVATE).edit().putInt("theme", which).apply()
+                applyThemeBackground()
+                dialog.dismiss()
+                Toast.makeText(this, "تم تغيير الثيم", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("إغلاق", null)
+            .show()
+    }
+
+    private fun chooseSpeedStyle() {
+        val names = arrayOf("رقمي كبير شفاف", "رقمي عريض", "رقمي مدمج")
+        AlertDialog.Builder(this)
+            .setTitle("شكل عداد السرعة")
+            .setSingleChoiceItems(names, speedStyle) { dialog, which ->
+                speedStyle = which
+                speedText.textSize = when (which) { 1 -> 82f; 2 -> 54f; else -> 108f }
+                getSharedPreferences("basil_dashboard", MODE_PRIVATE).edit().putInt("speed_style", which).apply()
+                dialog.dismiss()
+            }
+            .setNegativeButton("إغلاق", null)
+            .show()
+    }
+
+    private fun toggleYouTube() {
+        if (youtubeOpen) {
+            youtubeLayer?.let { rootFrame.removeView(it) }
+            youtubeLayer = null
+            youtubeWebView?.apply { stopLoading(); loadUrl("about:blank"); destroy() }
+            youtubeWebView = null
+            youtubeOpen = false
+            return
+        }
+        val layer = FrameLayout(this).apply {
+            setBackgroundColor(Color.argb(165, 0, 0, 0))
+            setOnClickListener { toggleYouTube() }
+        }
+        val browser = createYouTubeBrowser()
+        youtubeWebView = browser
+        browser.setOnClickListener { }
+        layer.addView(browser, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        val close = TextView(this).apply {
+            text = "✕"
+            textSize = 22f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(Color.argb(130, 10, 20, 30))
+                shape = GradientDrawable.OVAL
+            }
+            setOnClickListener { toggleYouTube() }
+        }
+        layer.addView(close, FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP or Gravity.END).apply {
+            topMargin = dp(12); rightMargin = dp(12)
+        })
+        rootFrame.addView(layer, FrameLayout.LayoutParams(-1, -1))
+        youtubeLayer = layer
+        youtubeOpen = true
+        layer.post {
+            val w = rootFrame.width
+            val h = rootFrame.height
+            val width = (w * 0.72f).toInt().coerceAtMost(dp(1100))
+            val height = (h * 0.78f).toInt().coerceAtMost(dp(650))
+            val params = browser.layoutParams as FrameLayout.LayoutParams
+            params.width = width
+            params.height = height
+            browser.layoutParams = params
+            browser.background = null
+            browser.elevation = dp(12).toFloat()
+        }
+    }
+
+    private fun createYouTubeBrowser(): WebView =
+        WebView(this).apply {
+            setBackgroundColor(Color.BLACK)
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.loadsImagesAutomatically = true
+            settings.mediaPlaybackRequiresUserGesture = true
+            settings.javaScriptCanOpenWindowsAutomatically = true
+            settings.cacheMode = WebSettings.LOAD_DEFAULT
+            webViewClient = WebViewClient()
+            webChromeClient = WebChromeClient()
+            loadUrl("https://m.youtube.com")
+        }
+
+    private fun showMusicHint() {
+        Toast.makeText(this, "يمكن فتح مشغل الموسيقى من اختصارات التطبيقات", Toast.LENGTH_SHORT).show()
+    }
 
     private fun refreshAppLists(columns: Int) {
         if (!::appGrid.isInitialized) return
         val apps = installedApps()
         appGrid.removeAllViews()
         apps.take(columns).forEach { info ->
-            val tile = appTile(info.loadLabel(packageManager).toString(), info.loadIcon(packageManager)) {
+            appGrid.addView(appTile(info.loadLabel(packageManager).toString(), info.loadIcon(packageManager)) {
                 openApp(info.activityInfo.packageName)
-            }
-            appGrid.addView(tile, LinearLayout.LayoutParams(0, dp(66), 1f))
-        }
-        if (apps.isEmpty()) {
-            appGrid.addView(TextView(this).apply {
-                text = "لم يتم العثور على تطبيقات"
-                setTextColor(Color.LTGRAY)
-                gravity = Gravity.CENTER
-            })
+            }, LinearLayout.LayoutParams(0, dp(60), 1f))
         }
     }
 
@@ -260,23 +389,24 @@ class MainActivity : Activity(), LocationListener {
     private fun showAllApps() {
         val apps = installedApps()
         val labels = apps.map { it.loadLabel(packageManager).toString() }.toTypedArray()
-        android.app.AlertDialog.Builder(this)
-            .setTitle("كل التطبيقات")
+        if (labels.isEmpty()) {
+            Toast.makeText(this, "لا توجد تطبيقات", Toast.LENGTH_SHORT).show()
+            return
+        }
+        AlertDialog.Builder(this).setTitle("كل التطبيقات")
             .setItems(labels) { _, which -> openApp(apps[which].activityInfo.packageName) }
-            .setNegativeButton("إغلاق", null)
-            .show()
+            .setNegativeButton("إغلاق", null).show()
     }
 
     private fun appTile(label: String, icon: Drawable, click: () -> Unit): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(3), dp(3), dp(3), dp(3))
             val image = ImageView(this@MainActivity).apply {
                 setImageDrawable(icon)
                 scaleType = ImageView.ScaleType.FIT_CENTER
             }
-            addView(image, LinearLayout.LayoutParams(dp(36), dp(36)))
+            addView(image, LinearLayout.LayoutParams(dp(34), dp(34)))
             addView(TextView(this@MainActivity).apply {
                 text = label
                 textSize = 10f
@@ -284,54 +414,9 @@ class MainActivity : Activity(), LocationListener {
                 gravity = Gravity.CENTER
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
-            }, LinearLayout.LayoutParams(-1, dp(24)))
+            }, LinearLayout.LayoutParams(-1, dp(22)))
             setOnClickListener { click() }
         }
-
-    private fun rounded(color: Int, radius: Int): android.graphics.drawable.GradientDrawable =
-        android.graphics.drawable.GradientDrawable().apply {
-            setColor(color)
-            cornerRadius = dp(radius).toFloat()
-        }
-
-    private fun actionButton(label: String, action: () -> Unit): Button =
-        Button(this).apply {
-            text = label
-            textSize = 10f
-            isAllCaps = false
-            setTextColor(Color.WHITE)
-            backgroundTintList = ColorStateList.valueOf(Color.rgb(35, 53, 72))
-            setOnClickListener { action() }
-        }
-
-    private fun createEmbeddedBrowser(url: String): WebView =
-        WebView(this).apply {
-            setBackgroundColor(Color.rgb(12, 18, 27))
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.loadsImagesAutomatically = true
-            settings.mediaPlaybackRequiresUserGesture = true
-            settings.javaScriptCanOpenWindowsAutomatically = false
-            settings.cacheMode = WebSettings.LOAD_DEFAULT
-            webViewClient = WebViewClient()
-            webChromeClient = WebChromeClient()
-            loadUrl(url)
-        }
-
-    private fun toggleEmbeddedPanel(isYoutube: Boolean) {
-        if (!::browserRow.isInitialized) return
-        if (isYoutube) {
-            val view = youtubeWebView ?: return
-            val show = view.visibility != View.VISIBLE
-            view.visibility = if (show) View.VISIBLE else View.GONE
-            youtubeToggle.text = if (show) "إخفاء YouTube" else "عرض YouTube"
-        } else {
-            val view = mapsWebView ?: return
-            val show = view.visibility != View.VISIBLE
-            view.visibility = if (show) View.VISIBLE else View.GONE
-            mapsToggle.text = if (show) "إخفاء الخريطة" else "عرض الخريطة"
-        }
-    }
 
     private fun openApp(packageName: String) {
         val launch = packageManager.getLaunchIntentForPackage(packageName)
@@ -348,15 +433,15 @@ class MainActivity : Activity(), LocationListener {
         try {
             if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 1f, this)
-                gpsText.text = "GPS متصل - بانتظار الحركة"
-            } else gpsText.text = "فعّل GPS من إعدادات الموقع"
+                gpsText.text = "GPS متصل"
+            } else gpsText.text = "فعّل GPS"
         } catch (_: SecurityException) { gpsText.text = "إذن الموقع غير متاح" }
     }
 
     override fun onLocationChanged(location: Location) {
         val speed = if (location.hasSpeed()) location.speed * 3.6f else 0f
         speedText.text = String.format(Locale.US, "%.0f", speed)
-        gpsText.text = "دقة GPS: ±${location.accuracy.toInt()} متر"
+        gpsText.text = "دقة GPS ±${location.accuracy.toInt()} م"
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -372,9 +457,7 @@ class MainActivity : Activity(), LocationListener {
         handler.removeCallbacks(refreshTask)
         try { locationManager.removeUpdates(this) } catch (_: Exception) { }
         youtubeWebView?.apply { stopLoading(); loadUrl("about:blank"); destroy() }
-        mapsWebView?.apply { stopLoading(); loadUrl("about:blank"); destroy() }
         youtubeWebView = null
-        mapsWebView = null
         super.onDestroy()
     }
 }
