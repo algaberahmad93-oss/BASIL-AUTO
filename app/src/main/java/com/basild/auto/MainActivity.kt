@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Settings
 import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.graphics.Typeface
@@ -36,6 +37,8 @@ class MainActivity : Activity(), LocationListener {
     private lateinit var clockText: TextView
     private lateinit var dhikrText: TextView
     private lateinit var appGrid: LinearLayout
+    private lateinit var wifiStatusText: TextView
+    private lateinit var bluetoothStatusText: TextView
     private lateinit var rootFrame: FrameLayout
     private lateinit var dashboard: LinearLayout
     private var youtubeWebView: WebView? = null
@@ -93,6 +96,7 @@ class MainActivity : Activity(), LocationListener {
         buildDashboard()
         handler.post(refreshTask)
         requestGps()
+        refreshConnectivityStatus()
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -116,13 +120,10 @@ class MainActivity : Activity(), LocationListener {
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val settings = textButton("⚙") { showAppearanceSettings() }
         header.addView(settings, LinearLayout.LayoutParams(dp(54), dp(48)).apply { marginEnd = dp(8) })
-        val wifi = TextView(this).apply {
-            text = "◉  Wi-Fi     ᛒ  Bluetooth"
-            textSize = 14f
-            setTextColor(accent())
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        header.addView(wifi, LinearLayout.LayoutParams(0, dp(48), 1f))
+        wifiStatusText = textButton("Wi-Fi") { openSystemSettings(SettingsPanel.WIFI) }
+        header.addView(wifiStatusText, LinearLayout.LayoutParams(dp(82), dp(44)).apply { marginEnd = dp(6) })
+        bluetoothStatusText = textButton("Bluetooth") { openSystemSettings(SettingsPanel.BLUETOOTH) }
+        header.addView(bluetoothStatusText, LinearLayout.LayoutParams(dp(112), dp(44)).apply { marginEnd = dp(8) })
         val youtubeButton = textButton("▶  YouTube") { toggleYouTube() }
         header.addView(youtubeButton, LinearLayout.LayoutParams(dp(125), dp(46)))
         clockText = TextView(this).apply {
@@ -233,7 +234,6 @@ class MainActivity : Activity(), LocationListener {
         dashboard.addView(footer, LinearLayout.LayoutParams(-1, dp(68)))
         rootFrame.addView(dashboard, FrameLayout.LayoutParams(-1, -1))
         setContentView(rootFrame)
-        refreshAppLists(6)
     }
 
     private fun applyThemeBackground() {
@@ -454,14 +454,103 @@ class MainActivity : Activity(), LocationListener {
 
     private fun showAllApps() {
         val apps = installedApps()
-        val labels = apps.map { it.loadLabel(packageManager).toString() }.toTypedArray()
-        if (labels.isEmpty()) {
-            Toast.makeText(this, "لا توجد تطبيقات", Toast.LENGTH_SHORT).show()
+        if (apps.isEmpty()) {
+            Toast.makeText(this, "لا توجد تطبيقات قابلة للتشغيل", Toast.LENGTH_SHORT).show()
             return
         }
-        AlertDialog.Builder(this).setTitle("كل التطبيقات")
-            .setItems(labels) { _, which -> openApp(apps[which].activityInfo.packageName) }
-            .setNegativeButton("إغلاق", null).show()
+        val grid = GridView(this).apply {
+            numColumns = 4
+            horizontalSpacing = dp(8)
+            verticalSpacing = dp(10)
+            stretchMode = GridView.STRETCH_COLUMN_WIDTH
+            columnWidth = dp(76)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            clipToPadding = false
+            adapter = object : android.widget.BaseAdapter() {
+                override fun getCount() = apps.size
+                override fun getItem(position: Int) = apps[position]
+                override fun getItemId(position: Int) = position.toLong()
+                override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup?): View {
+                    val info = apps[position]
+                    val tile = (convertView as? LinearLayout) ?: LinearLayout(this@MainActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER
+                        setPadding(dp(4), dp(8), dp(4), dp(8))
+                        background = GradientDrawable().apply {
+                            setColor(Color.argb(24, 255, 255, 255))
+                            setStroke(dp(1), Color.argb(65, 255, 255, 255))
+                            cornerRadius = dp(12).toFloat()
+                        }
+                    }
+                    tile.removeAllViews()
+                    val icon = ImageView(this@MainActivity).apply {
+                        setImageDrawable(info.loadIcon(packageManager))
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                    }
+                    tile.addView(icon, LinearLayout.LayoutParams(dp(48), dp(48)))
+                    tile.addView(TextView(this@MainActivity).apply {
+                        text = info.loadLabel(packageManager).toString()
+                        textSize = 11f
+                        setTextColor(Color.WHITE)
+                        gravity = Gravity.CENTER
+                        maxLines = 2
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                    }, LinearLayout.LayoutParams(-1, dp(34)))
+                    return tile
+                }
+            }
+            setOnItemClickListener { _, _, position, _ ->
+                openApp(apps[position].activityInfo.packageName)
+                dialog.dismiss()
+            }
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("التطبيقات — اختر تطبيقاً")
+            .setView(grid)
+            .setNegativeButton("إغلاق", null)
+            .create()
+        dialog.show()
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels * 0.88f).toInt(),
+            (resources.displayMetrics.heightPixels * 0.82f).toInt())
+    }
+
+    private enum class SettingsPanel { WIFI, BLUETOOTH }
+
+    private fun openSystemSettings(panel: SettingsPanel) {
+        val action = when (panel) {
+            SettingsPanel.WIFI -> Settings.ACTION_WIFI_SETTINGS
+            SettingsPanel.BLUETOOTH -> Settings.ACTION_BLUETOOTH_SETTINGS
+        }
+        try {
+            startActivity(Intent(action))
+        } catch (_: Exception) {
+            try { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+            catch (_: Exception) {
+                Toast.makeText(this, "تعذر فتح إعدادات الجهاز", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun refreshConnectivityStatus() {
+        if (::wifiStatusText.isInitialized) {
+            val enabled = try {
+                @Suppress("DEPRECATION")
+                (applicationContext.getSystemService(WIFI_SERVICE) as android.net.wifi.WifiManager).isWifiEnabled
+            } catch (_: Exception) { false }
+            wifiStatusText.text = if (enabled) "Wi-Fi ✓" else "Wi-Fi"
+        }
+        if (::bluetoothStatusText.isInitialized) {
+            val enabled = try {
+                @Suppress("DEPRECATION")
+                android.bluetooth.BluetoothAdapter.getDefaultAdapter()?.isEnabled == true
+            } catch (_: Exception) { false }
+            bluetoothStatusText.text = if (enabled) "Bluetooth ✓" else "Bluetooth"
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::wifiStatusText.isInitialized) refreshConnectivityStatus()
     }
 
     private fun appTile(label: String, icon: Drawable, click: () -> Unit): LinearLayout =
