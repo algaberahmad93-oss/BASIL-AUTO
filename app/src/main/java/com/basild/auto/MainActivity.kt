@@ -555,35 +555,28 @@ class MainActivity : Activity(), LocationListener {
     private fun showAppearanceSettings() {
         val choices = arrayOf(
             "الثيمات والخلفيات",
-            "شكل القراءة الرقمية",
-            "تخصيص عداد السرعة",
+            "مركز تحكم عداد السرعة الرئيسي",
             "إظهار / إخفاء YouTube",
             "التطبيقات المثبتة",
             "حجم نافذة YouTube",
             "حد السرعة والتنبيه",
             "التحقق من تحديث التطبيق"
         )
-        AlertDialog.Builder(this)
-            .setTitle("إعدادات BASIL AUTO")
-            .setItems(choices) { _, which ->
-                when (which) {
-                    0 -> chooseTheme()
-                    1 -> chooseSpeedStyle()
-                    2 -> chooseDialSettings(true)
-                    4 -> toggleYouTube()
-                    5 -> showAllApps()
-                    6 -> chooseYouTubeSize()
-                    7 -> chooseSpeedLimit()
-                    8 -> checkForUpdate()
-                }
+        AlertDialog.Builder(this).setTitle("إعدادات BASIL AUTO").setItems(choices) { _, which ->
+            when (which) {
+                0 -> chooseTheme()
+                1 -> chooseDialSettings(true)
+                2 -> toggleYouTube()
+                3 -> showAllApps()
+                4 -> chooseYouTubeSize()
+                5 -> chooseSpeedLimit()
+                6 -> checkForUpdate()
             }
-            .setNegativeButton("إغلاق", null)
-            .show()
+        }.setNegativeButton("إغلاق", null).show()
     }
-
     private fun loadSavedDialSettings() {
         val prefs = getSharedPreferences("basil_dashboard", MODE_PRIVATE)
-        val colors = intArrayOf(Color.rgb(45,190,255), Color.rgb(239,195,105), Color.rgb(75,220,145), Color.rgb(255,85,85), Color.WHITE)
+        val colors = intArrayOf(Color.rgb(45,190,255), Color.rgb(239,195,105), Color.rgb(75,220,145), Color.rgb(255,85,85), Color.WHITE, Color.rgb(190,130,255))
         fun restore(dial: DashboardDial, key: String) {
             dial.setStyle(prefs.getInt("${key}_style", 0))
             dial.setDialColor(colors[prefs.getInt("${key}_color", 0).coerceIn(colors.indices)])
