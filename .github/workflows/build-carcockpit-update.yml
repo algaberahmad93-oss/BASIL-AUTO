@@ -47,7 +47,7 @@ jobs:
           @media(orientation:portrait){#ap{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}.ai{min-height:18vmin}}
           """
           s=s.replace("</style>",css+"\n</style>",1)
-          pattern=r"function la\(\)\{.*?\n\}"
+          pattern=r"function la\(\)\{.*?(?=\nvar cur=)"
           replacement="""function la(){var e=$('al');if(!window.Android||!Android.apps){e.textContent='قائمة التطبيقات تعمل داخل تطبيق APK فقط';return}
           try{var a=JSON.parse(Android.apps()),h='',i;for(i=0;i<a.length;i++){h+='<div class="ai" role="button" onclick="Android.launch(\\''+esc(a[i].p)+'\\')"><img loading="lazy" src="'+(a[i].i||'')+'" alt=""><span>'+esc(a[i].n)+'</span></div>'}e.innerHTML=h}catch(x){e.textContent='تعذّر تحميل التطبيقات'}}"""
           s,n=re.subn(pattern,replacement,s,count=1,flags=re.S)
