@@ -16,15 +16,6 @@ jobs:
       - name: Unpack CarCockpit project
         run: unzip -q CarCockpit-project.zip -d proj
 
-      - name: Restore original dashboard layout and car from uploaded version
-        run: |
-          git show d92aeabf62894fbf6a9304357523f34240cbaf0c:CarCockpit-project.zip > original-carcockpit.zip
-          mkdir -p original-project
-          unzip -q original-carcockpit.zip -d original-project
-          test -s original-project/app/src/main/assets/index.html
-          cp original-project/app/src/main/assets/index.html proj/app/src/main/assets/index.html
-          echo "Restored original dashboard HTML, including the car at its original dimensions and position."
-
       - name: Replace preset backgrounds with asphalt road 4K images
         run: |
           python3 - <<'PY'
