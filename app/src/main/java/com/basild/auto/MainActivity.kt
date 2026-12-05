@@ -125,8 +125,8 @@ class MainActivity : Activity(), LocationListener {
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val appsTop = textButton("▦") { showAllApps() }
         top.addView(appsTop, LinearLayout.LayoutParams(dp(42), dp(38)))
-        val wifi = textButton("Wi-Fi") { openSystemSettings(SettingsPanel.WIFI) }
-        top.addView(wifi, LinearLayout.LayoutParams(dp(68), dp(36)).apply { marginStart = dp(5) })
+        wifiStatusText = textButton("Wi-Fi") { openSystemSettings(SettingsPanel.WIFI) }
+        top.addView(wifiStatusText, LinearLayout.LayoutParams(dp(68), dp(36)).apply { marginStart = dp(5) })
         bluetoothStatusText = textButton("Bluetooth") { openSystemSettings(SettingsPanel.BLUETOOTH) }
         top.addView(bluetoothStatusText, LinearLayout.LayoutParams(dp(88), dp(36)).apply { marginStart = dp(5) })
         top.addView(textButton("▶") { toggleYouTube() }, LinearLayout.LayoutParams(dp(42), dp(36)).apply { marginStart = dp(5) })
@@ -394,7 +394,7 @@ class MainActivity : Activity(), LocationListener {
             .setSingleChoiceItems(names, speedStyle) { dialog, which ->
                 speedStyle = which
                 speedText.textSize = when (which) { 1 -> 82f; 2 -> 68f; 3 -> 76f; else -> 108f }
-                gaugeOverlay.setStyle(which)
+                if (::gaugeOverlay.isInitialized) gaugeOverlay.setStyle(which)
                 speedText.background = when (which) {
                     1 -> GradientDrawable().apply {
                         shape = GradientDrawable.OVAL
