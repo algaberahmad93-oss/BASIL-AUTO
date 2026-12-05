@@ -93,6 +93,32 @@ public class MainActivity extends Activity {
         });
         updateSelectedLabel();
 
+        TextView alphaTitle=new TextView(this);
+        alphaTitle.setTextColor(Color.WHITE);
+        alphaTitle.setTextSize(15);
+        alphaTitle.setPadding(0,8,0,2);
+        root.addView(alphaTitle);
+        SeekBar alphaBar=new SeekBar(this);
+        alphaBar.setMax(100);
+        int savedAlpha=getSharedPreferences("floating",0).getInt("bubble_alpha",85);
+        alphaBar.setProgress(savedAlpha);
+        alphaTitle.setText("شفافية خلفية الزر: "+savedAlpha+"%");
+        root.addView(alphaBar,new LinearLayout.LayoutParams(-1,-2));
+        alphaBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){
+                int value=Math.max(15,progress);
+                alphaTitle.setText("شفافية خلفية الزر: "+value+"%");
+                if(fromUser){
+                    getSharedPreferences("floating",0).edit().putInt("bubble_alpha",value).apply();
+                    Intent update=new Intent(MainActivity.this,BubbleService.class);
+                    update.setAction(BubbleService.ACTION_UPDATE_ALPHA);
+                    if(Build.VERSION.SDK_INT>=26) startForegroundService(update); else startService(update);
+                }
+            }
+            public void onStartTrackingTouch(SeekBar bar){}
+            public void onStopTrackingTouch(SeekBar bar){}
+        });
+
         Button permission=button("السماح بالظهور فوق التطبيقات");
         root.addView(permission);
         permission.setOnClickListener(v->{
