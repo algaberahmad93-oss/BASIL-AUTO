@@ -1,19 +1,45 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="320dp"
-    android:height="140dp"
-    android:viewportWidth="640"
-    android:viewportHeight="280">
-    <path android:fillColor="#172B43" android:pathData="M78,205 L93,158 Q102,137 130,129 L195,112 L247,55 Q260,39 285,37 L430,37 Q455,39 471,58 L522,119 L565,136 Q584,145 590,168 L600,205 L585,229 L55,229 Z"/>
-    <path android:fillColor="#E9F1FA" android:pathData="M105,178 L121,151 Q129,141 151,136 L206,122 L253,69 Q262,58 282,56 L426,56 Q444,57 456,72 L496,124 L540,142 Q557,149 565,170 L572,194 L89,194 Z"/>
-    <path android:fillColor="#243E5A" android:pathData="M263,69 L285,61 L348,61 L348,119 L216,119 Z"/>
-    <path android:fillColor="#243E5A" android:pathData="M361,61 L425,61 Q439,62 448,75 L483,119 L361,119 Z"/>
-    <path android:fillColor="#AFC9E0" android:pathData="M205,127 L486,127 L514,143 L132,143 Z"/>
-    <path android:fillColor="#F8FBFF" android:pathData="M84,183 L116,177 L130,190 L81,196 Z"/>
-    <path android:fillColor="#F8FBFF" android:pathData="M542,177 L574,184 L580,197 L533,191 Z"/>
-    <path android:fillColor="#111B29" android:pathData="M144,191 A48,48 0,1 0,240 191 A48,48 0,1 0,144 191 Z"/>
-    <path android:fillColor="#91A7BC" android:pathData="M164,191 A28,28 0,1 0,220 191 A28,28 0,1 0,164 191 Z"/>
-    <path android:fillColor="#111B29" android:pathData="M435,191 A48,48 0,1 0,531 191 A48,48 0,1 0,435 191 Z"/>
-    <path android:fillColor="#91A7BC" android:pathData="M455,191 A28,28 0,1 0,511 191 A28,28 0,1 0,455 191 Z"/>
-    <path android:fillColor="#D8E5F2" android:pathData="M55,206 L585,206 L576,226 L65,226 Z"/>
-    <path android:fillColor="#1B3855" android:pathData="M70,231 L570,231 L548,244 L92,244 Z"/>
+    android:width="360dp"
+    android:height="160dp"
+    android:viewportWidth="720"
+    android:viewportHeight="320">
+    <!-- Ground shadow -->
+    <path android:fillColor="#66030A12" android:pathData="M78,270 C170,250 535,250 642,270 C560,300 170,302 78,270 Z"/>
+    <!-- Tyres -->
+    <path android:fillColor="#101820" android:pathData="M132,220 C132,183 160,157 198,157 C236,157 264,185 264,222 L264,255 L132,255 Z"/>
+    <path android:fillColor="#101820" android:pathData="M464,220 C464,183 492,157 530,157 C568,157 596,185 596,222 L596,255 L464,255 Z"/>
+    <path android:fillColor="#9AA8B5" android:pathData="M153,215 C153,190 173,171 198,171 C223,171 243,190 243,215 C243,240 223,259 198,259 C173,259 153,240 153,215 Z"/>
+    <path android:fillColor="#263746" android:pathData="M169,215 C169,199 182,186 198,186 C214,186 227,199 227,215 C227,231 214,244 198,244 C182,244 169,231 169,215 Z"/>
+    <path android:fillColor="#9AA8B5" android:pathData="M485,215 C485,190 505,171 530,171 C555,171 575,190 575,215 C575,240 555,259 530,259 C505,259 485,240 485,215 Z"/>
+    <path android:fillColor="#263746" android:pathData="M501,215 C501,199 514,186 530,186 C546,186 559,199 559,215 C559,231 546,244 530,244 C514,244 501,231 501,215 Z"/>
+    <!-- Main premium SUV body -->
+    <path android:fillColor="#D8E1E9" android:pathData="M65,211 L83,169 Q91,151 119,141 L191,122 L252,54 Q269,35 300,34 L438,34 Q472,36 494,60 L552,125 L603,143 Q627,153 638,179 L650,220 Q651,239 630,248 L83,248 Q60,241 65,211 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M77,204 L96,170 Q103,155 127,148 L197,130 L259,62 Q274,45 302,44 L435,44 Q464,46 483,67 L539,132 L593,151 Q614,159 624,183 L635,216 L77,216 Z"/>
+    <!-- Panoramic windows -->
+    <path android:fillColor="#243D52" android:pathData="M215,126 L269,66 Q280,54 302,53 L354,53 L354,126 Z"/>
+    <path android:fillColor="#243D52" android:pathData="M369,53 L433,53 Q456,55 472,74 L516,126 L369,126 Z"/>
+    <path android:fillColor="#9DB6C8" android:pathData="M273,66 L300,58 L348,58 L348,120 L225,120 Z"/>
+    <path android:fillColor="#9DB6C8" android:pathData="M376,58 L432,58 Q451,60 464,77 L501,120 L376,120 Z"/>
+    <path android:fillColor="#DDE7EF" android:pathData="M358,53 L365,53 L365,130 L358,130 Z"/>
+    <!-- Body sculpting and chrome -->
+    <path android:fillColor="#B9C8D4" android:pathData="M105,153 L197,132 L512,132 L552,145 L205,145 L119,166 Z"/>
+    <path android:fillColor="#EEF3F7" android:pathData="M91,190 Q270,177 620,190 L626,204 Q340,194 84,211 Z"/>
+    <path android:fillColor="#AAB9C6" android:pathData="M277,151 L281,188 L289,188 L286,151 Z"/>
+    <path android:fillColor="#AAB9C6" android:pathData="M374,151 L377,188 L385,188 L382,151 Z"/>
+    <!-- Front and rear lighting -->
+    <path android:fillColor="#D8F3FF" android:pathData="M82,174 Q103,157 139,154 L153,158 L126,178 L78,190 Z"/>
+    <path android:fillColor="#D8F3FF" android:pathData="M578,157 Q611,165 626,188 L583,181 L563,160 Z"/>
+    <path android:fillColor="#D92735" android:pathData="M91,183 L130,176 L119,188 L82,197 Z"/>
+    <path android:fillColor="#D92735" android:pathData="M584,179 L625,190 L632,201 L588,190 Z"/>
+    <!-- Lower grille and bumpers -->
+    <path android:fillColor="#263746" android:pathData="M275,207 Q360,196 447,207 L463,229 Q360,240 257,229 Z"/>
+    <path android:fillColor="#657887" android:pathData="M295,214 L426,214 L434,221 L287,221 Z"/>
+    <path android:fillColor="#F4F7FA" android:pathData="M68,218 L652,218 L640,239 Q626,249 600,250 L112,250 Q82,247 72,235 Z"/>
+    <path android:fillColor="#AEBCC8" android:pathData="M85,236 L633,236 L619,247 L103,247 Z"/>
+    <!-- Wheel arch highlights -->
+    <path android:fillColor="#FFFFFF" android:pathData="M126,220 C126,179 158,150 198,150 C238,150 270,179 270,220 L253,220 C253,190 229,168 198,168 C167,168 143,190 143,220 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M458,220 C458,179 490,150 530,150 C570,150 602,179 602,220 L585,220 C585,190 561,168 530,168 C499,168 475,190 475,220 Z"/>
+    <!-- Highlights -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M205,139 L260,76 L286,58 L269,80 L222,139 Z"/>
+    <path android:fillColor="#66FFFFFF" android:pathData="M386,47 L432,47 Q460,50 479,75 L516,122 L499,117 L461,74 Q447,57 425,56 Z"/>
 </vector>
