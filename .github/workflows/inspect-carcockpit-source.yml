@@ -1,0 +1,35 @@
+name: Inspect CarCockpit source safely
+on:
+  push:
+    branches:
+      - inspect-carcockpit-source
+    paths:
+      - '.github/workflows/inspect-carcockpit-source.yml'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract original project without modifying it
+        run: |
+          mkdir -p extracted
+          unzip -q CarCockpit-project.zip -d extracted
+          echo "=== FILES ==="
+          find extracted -type f | sort
+          echo "=== DASHBOARD HTML ==="
+          sed -n '1,260p' extracted/app/src/main/assets/index.html
+          echo "=== MAIN ACTIVITY ==="
+          sed -n '1,320p' extracted/app/src/main/java/com/carcockpit/launcher/MainActivity.java
+          echo "=== MANIFEST ==="
+          cat extracted/app/src/main/AndroidManifest.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CarCockpit-source-inspection
+          path: |
+            extracted/app/src/main/assets/index.html
+            extracted/app/src/main/java/com/carcockpit/launcher/MainActivity.java
+            extracted/app/src/main/AndroidManifest.xml
+            extracted/app/src/main/java/com/carcockpit/launcher/MediaListener.java
+          if-no-files-found: error
