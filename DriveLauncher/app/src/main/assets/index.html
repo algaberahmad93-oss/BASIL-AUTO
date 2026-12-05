@@ -123,6 +123,17 @@ textarea{height:120px}
   <div class="sim" id="simbox"><span>محاكاة السرعة</span><input type="range" id="sim" min="0" max="240" value="0"></div>
   <div class="ib" id="sndb" onclick="toggleSnd()" style="margin-right:0"></div>
  </div>
+
+ <div id="miniBar">
+  <section class="miniCard" id="miniYT">
+   <div class="miniHead"><b>▶ YouTube</b><input id="miniYtQ" placeholder="ابحث في يوتيوب" onkeydown="if(event.key==='Enter')searchMiniYoutube()"><button onclick="searchMiniYoutube()">بحث</button><button onclick="showYoutube()">تكبير</button></div>
+   <iframe id="miniYtFrame" title="يوتيوب مصغر" src="https://www.youtube.com/embed?listType=search&amp;list=music" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+  </section>
+  <section class="miniCard" id="miniMap">
+   <div class="miniHead"><b>🗺 الخريطة</b><input id="miniMapQ" placeholder="ابحث عن مكان" onkeydown="if(event.key==='Enter')searchMiniMap()"><button onclick="searchMiniMap()">بحث</button><button onclick="showMapFull()">تكبير</button></div>
+   <iframe id="miniMapFrame" title="خريطة مصغرة" src="https://maps.google.com/maps?q=Helsinki&amp;output=embed" loading="lazy"></iframe>
+  </section>
+ </div>
  <main>
   <section id="L"><div id="clock"><span id="ct">12:14</span><span id="ap"></span></div><div id="date"></div></section>
   <section id="C">
