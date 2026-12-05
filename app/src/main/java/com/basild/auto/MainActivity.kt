@@ -335,16 +335,12 @@ class MainActivity : Activity(), LocationListener {
 
     private fun toggleYouTube() {
         if (youtubeOpen) {
-            youtubeLayer?.let { rootFrame.removeView(it) }
-            youtubeLayer = null
-            youtubeWebView?.apply { stopLoading(); loadUrl("about:blank"); destroy() }
-            youtubeWebView = null
-            youtubeOpen = false
+            closeYouTube()
             return
         }
         val layer = FrameLayout(this).apply {
             setBackgroundColor(Color.argb(165, 0, 0, 0))
-            setOnClickListener { toggleYouTube() }
+            isClickable = false
         }
         val browser = createYouTubeBrowser()
         youtubeWebView = browser
@@ -359,7 +355,10 @@ class MainActivity : Activity(), LocationListener {
                 setColor(Color.argb(130, 10, 20, 30))
                 shape = GradientDrawable.OVAL
             }
-            setOnClickListener { toggleYouTube() }
+            isClickable = true
+            isFocusable = true
+            elevation = dp(24).toFloat()
+            setOnClickListener { closeYouTube() }
         }
         layer.addView(close, FrameLayout.LayoutParams(dp(42), dp(42), Gravity.TOP or Gravity.END).apply {
             topMargin = dp(12); rightMargin = dp(12)
@@ -381,6 +380,20 @@ class MainActivity : Activity(), LocationListener {
         }
     }
 
+    private fun closeYouTube() {
+        val browser = youtubeWebView
+        browser?.onPause()
+        browser?.evaluateJavascript("(function(){document.querySelectorAll('video,audio').forEach(function(m){try{m.pause();m.currentTime=0;}catch(e){}});if(navigator.mediaSession){navigator.mediaSession.playbackState='none';}})();", null)
+        browser?.stopLoading()
+        browser?.loadUrl("about:blank")
+        browser?.clearHistory()
+        WebView.pauseTimers()
+        youtubeLayer?.let { rootFrame.removeView(it) }
+        youtubeLayer = null
+        youtubeWebView = null
+        youtubeOpen = false
+        browser?.postDelayed({ try { browser.removeAllViews(); browser.destroy() } catch (_: Exception) {} }, 120)
+    }
     private fun chooseYouTubeSize() {
         val seek = SeekBar(this).apply { max = 55; progress = youtubeScale - 40 }
         val label = TextView(this).apply { text = "حجم YouTube: $youtubeScale%"; setTextColor(Color.WHITE) }
