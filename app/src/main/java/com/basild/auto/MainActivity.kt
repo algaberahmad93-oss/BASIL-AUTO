@@ -555,6 +555,10 @@ private class SpeedGaugeOverlay(
                 val radius = (h * 0.235f).coerceAtMost(w * 0.20f)
                 val oval = android.graphics.RectF(cx-radius, cy-radius, cx+radius, cy+radius)
                 canvas.drawArc(oval, 135f, 270f, false, track)
+                val colors = intArrayOf(Color.rgb(38, 205, 132), Color.rgb(232, 205, 74), Color.rgb(255, 151, 62), Color.rgb(235, 76, 76))
+                val ticks = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.STROKE; strokeWidth = stroke }
+                for (i in colors.indices) { ticks.color = colors[i]; canvas.drawArc(oval, 135f + i * 67.5f, 67.5f, false, ticks) }
+                progress.color = when { speed < 60f -> colors[0]; speed < 110f -> colors[1]; speed < 150f -> colors[2]; else -> colors[3] }
                 canvas.drawArc(oval, 135f, 270f * fraction, false, progress)
             }
             2 -> {
