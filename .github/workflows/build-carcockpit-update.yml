@@ -15,7 +15,7 @@ jobs:
       - name: Patch the existing CarCockpit archive
         run: |
           unzip -q CarCockpit-project.zip -d proj
-          python3 - <<'PY'
+          sed 's/^    //' > patch.py <<'PY'
                     import re, zipfile, shutil
           from pathlib import Path
           src=Path("CarCockpit-project.zip")
@@ -116,6 +116,7 @@ jobs:
           print("Patched app icons, readability, and speed bar styling; car and GPS code preserved.")
           
           PY
+          python3 patch.py
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
