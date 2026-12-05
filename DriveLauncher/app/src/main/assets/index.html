@@ -128,7 +128,7 @@ textarea{height:120px}
  <h1>قيادة آمنة</h1>
  <div class="grid">
   <div class="tile big" onclick="go('drive')">▶ بدء القيادة</div>
-  <div class="tile" onclick="go('themes')">🎨 ثيمات الطبيعة 4K</div>
+  <div class="tile" onclick="go('themes')">🛣 خلفيات طرق أسفلت 4K</div>
   <div class="tile" onclick="refreshWeather(true)">🌦 تحديث الطقس الحي</div>
   <div class="tile" onclick="go('texts')">🔊 النصوص والأدعية</div>
   <div class="tile" onclick="go('shortcuts')">＋ شريط الاختصارات</div>
@@ -138,11 +138,9 @@ textarea{height:120px}
  </div></div></div>
 
 <div class="scr pg" id="themes"><div class="in"><div class="ib bk" onclick="back()">← رجوع للقائمة</div>
- <h2>الثيم</h2><div class="th" id="thl"></div>
+ <h2>خلفيات طرق معبّدة بالأسفلت — 4K</h2><div class="th" id="thl"></div>
  <h2>شكل العداد</h2><div class="th" id="gsl"></div>
  <h2>الطقس فوق الصورة</h2><div class="th" id="fxl"></div>
- <h2>صور الطبيعة الخاصة بك</h2><div class="th"><button onclick="pickSlot('u1')">📷 جبال</button><button onclick="pickSlot('u2')">📷 ثلج</button><button onclick="pickSlot('u3')">📷 ربيع</button></div>
- <p class="note">اختر صورة طريق حقيقية لكل ثيم. تُحفظ على جهازك.</p>
  <h2>خطوط الطريق</h2>
  <button class="btn" id="linesToggle" style="width:100%;margin:6px 0" onclick="toggleLines()"></button>
  <p class="note">يمكن إظهار خطوط الطريق أو إخفاؤها بشكل مستقل.</p>
@@ -212,20 +210,18 @@ var cp=function(o){return JSON.parse(JSON.stringify(o))};
 var cl=function(a,x,b){return Math.max(a,Math.min(x,b))};
 var IM={};
 var DEFDOCK=[{n:'الخرائط',p:'@maps'},{n:'الهاتف',p:'@dial'},{n:'التطبيقات',p:'@apps'},{n:'YouTube',p:'com.google.android.youtube'},{n:'Chrome',p:'com.android.chrome'}];
-var DEF={th:'ai',gs:'bar',fx:'auto',snd:true,vol:1,rate:.85,cs:100,cy:0,showCar:true,showLines:true,tx:["رحلة موفقة","اربط حزام الأمان","بسم الله توكلت على الله","سر بهدوء، الوصول أهم"],sx:{},dk:DEFDOCK};
+var DEF={th:'p1',gs:'bar',fx:'auto',snd:true,vol:1,rate:.85,cs:100,cy:0,showCar:true,showLines:true,tx:["رحلة موفقة","اربط حزام الأمان","بسم الله توكلت على الله","سر بهدوء، الوصول أهم"],sx:{},dk:DEFDOCK};
 var st={};for(var k0 in DEF)st[k0]=S.get(k0,cp(DEF[k0]));
 if(typeof st.showCar!=='boolean')st.showCar=true;if(typeof st.showLines!=='boolean')st.showLines=true;if(!st.sx)st.sx={};if(!Array.isArray(st.dk)||!st.dk.length||!st.dk[0].p)st.dk=cp(DEFDOCK);
 function save(){for(var k in st)S.set(k,st[k])}
 var TH={
- p1:{n:'🌲 غابة مطيرة 4K',img:'p1',fx:'rain'},
- t1:{n:'⛈ غابة وعاصفة 4K',img:'p1',fx:'storm'},
- p2:{n:'🏔 جبال وبحيرة 4K',img:'p2'},
- p3:{n:'🍁 غابة خريفية 4K',img:'p3'},
- p4:{n:'❄ جبال ثلجية 4K',img:'p4',fx:'snow'},
- p5:{n:'🌄 وادي جبلي 4K',img:'p5'},
- u1:{n:'⛰ جبال',img:'u1',slot:1},
- u2:{n:'❄ ثلج',img:'u2',slot:1,fx:'snow'},
- u3:{n:'🌸 ربيع',img:'u3',slot:1}};
+ p1:{n:'🌲 طريق أسفلتي وسط الغابة 4K',img:'p1'},
+ p2:{n:'🏔 طريق أسفلتي جبلي 4K',img:'p2'},
+ p3:{n:'🌧 طريق أسفلتي مبلل 4K',img:'p3',fx:'rain'},
+ p4:{n:'❄ طريق أسفلتي شتوي 4K',img:'p4',fx:'snow'},
+ p5:{n:'🛣 طريق أسفلتي بين الجبال 4K',img:'p5'}
+};
+if(!TH[st.th]){st.th='p1';S.set('th','p1')}
 var GS={bar:'شريط',dial:'قوس',ring:'حلقة',leds:'أضواء F1',digital:'رقمي فقط'};
 var SX=[['stop','متوقف','المركبة متوقفة — رحلة موفقة'],['slow','سرعة منخفضة (1–50)','سر بهدوء'],['mid','سرعة متوسطة (50–90)','طريق آمن، حافظ على مسافتك'],['fast','سرعة عالية (90–120)','انتبه، السرعة مرتفعة'],['over','تجاوز السرعة (+120)','⚠ خفف السرعة فوراً'],['rain','طقس: مطر','الطريق مبلل، خفف السرعة'],['snow','طقس: ثلج','طريق ثلجي، قد بحذر'],['storm','طقس: رعد','عاصفة رعدية، انتبه']];
 var SXd={};SX.forEach(function(x){SXd[x[0]]=x[2]});
@@ -302,7 +298,7 @@ function tick(){var d=new Date(),h=d.getHours(),m=d.getMinutes();$('ct').textCon
 
 /* status text */
 var ti=0,di=0;
-function cur(){if(st.th!=='ai')return TH[st.th]?st.th:'p3';var h=new Date().getHours();if(speed>150)return'p2';return['p3','p2','p1'][h%3]}
+function cur(){return TH[st.th]?st.th:'p1'}
 function fxNow(){var T=TH[cur()];return st.fx==='auto'?(weatherFx||T.fx):st.fx==='none'?null:st.fx}
 function stState(){var w=fxNow();if(speed<1)return'stop';if(speed>=120)return'over';if(w)return w;return speed<50?'slow':speed<90?'mid':'fast'}
 function stText(){var k=stState(),b=st.sx[k]||SXd[k];if(k==='stop'||k==='slow'||k==='mid'){var a=[b].concat(st.tx);return a[ti++%a.length]}return b}
@@ -375,7 +371,6 @@ function pickAudio(i){pickFile('audio/*',function(file){if(file.size>1800000){to
 /* settings UI */
 function mkb(t,sel,fn){var b=document.createElement('button');b.textContent=t;if(sel)b.className='sel';b.onclick=fn;return b}
 function renderThemes(){var l=$('thl');l.innerHTML='';$('linesToggle').textContent=(st.showLines?'☑':'☐')+' عرض خطوط الطريق';
- l.appendChild(mkb('🤖 ذكاء صناعي',st.th==='ai',function(){st.th='ai';save();renderThemes()}));
  Object.keys(TH).forEach(function(k){var T=TH[k],miss=T.slot&&!(IM[T.img]&&IM[T.img].naturalWidth);
   l.appendChild(mkb(T.n+(miss?' ＋ أضف صورة':''),k===st.th,function(){if(miss){pickSlot(T.img);return}st.th=k;save();renderThemes()}))});
  var g=$('gsl');g.innerHTML='';Object.keys(GS).forEach(function(k){g.appendChild(mkb(GS[k],k===st.gs,function(){st.gs=k;save();buildGauge();renderThemes()}))});
@@ -428,14 +423,18 @@ function renderDrawer(){var q=$('dq').value.trim().toLowerCase(),g=$('dgrid');g.
 var cv=$('cv'),c=cv.getContext('2d'),W=innerWidth,H=innerHeight;
 function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;sizes()}
 addEventListener('resize',function(){rs();setTimeout(fit,60)});
-var PHOTOS={p1:'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=3840&q=90',p2:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=3840&q=90',p3:'https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=3840&q=90',p4:'https://images.unsplash.com/photo-1418985991508-e47386d96a71?auto=format&fit=crop&w=3840&q=90',p5:'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=3840&q=90'};
-var LOCALPH={p1:'img/p1.jpg',p2:'img/p2.jpg',p3:'img/p3.jpg'};
-for(var pk in PHOTOS){(function(key){var pi=new Image();pi.onload=function(){IM[key]=pi};pi.onerror=function(){if(LOCALPH[key]){var fallback=new Image();fallback.onload=function(){IM[key]=fallback};fallback.src=LOCALPH[key]}};pi.src=PHOTOS[key];IM[key]=pi})(pk)}
-['u1','u2','u3'].forEach(function(k){var d=S.get('ph_'+k,null);if(d){var i=new Image();i.onload=function(){renderThemes()};i.src=d;IM[k]=i}});
+var PHOTOS={
+ p1:'https://images.wallpaperscraft.ru/image/single/doroga_les_gora_191763_3840x2400.jpg',
+ p2:'https://images.unsplash.com/photo-1564032236772-dfc27a12feda?auto=format&fit=crop&w=3840&h=2160&q=90',
+ p3:'https://images.unsplash.com/photo-1626043244709-9114068c66cb?auto=format&fit=crop&w=3840&h=2160&q=90',
+ p4:'https://images.unsplash.com/photo-1530153334789-56b253b2c18a?auto=format&fit=crop&w=3840&h=2160&q=90',
+ p5:'https://images.pexels.com/photos/7332777/pexels-photo-7332777.jpeg?auto=compress&cs=tinysrgb&w=3840'
+};
+for(var pk in PHOTOS){(function(key){var pi=new Image();pi.onload=function(){IM[key]=pi};pi.onerror=function(){IM[key]=null};pi.src=PHOTOS[key];IM[key]=pi})(pk)}
 var parts=[];for(var pj=0;pj<170;pj++)parts.push({x:Math.random(),y:Math.random(),z:Math.random()});
 var flash=0,nextF=3,tmr=0,bx=0,gOff=0,last=performance.now();
 var G={yt:250,hc:100,cw:120},M={nb:150,bt:300};
-var MD={p1:[.54,3.66],p2:[.593,3.86],p3:[.555,3.77],def:[.55,3.8]},AR=1.232,RATIO=.32;
+var MD={p1:[.54,3.66],p2:[.593,3.86],p3:[.555,3.77],p4:[.55,3.8],p5:[.55,3.8],def:[.55,3.8]},AR=1.232,RATIO=.32;
 var ac=null;addEventListener('pointerdown',function(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
 function thunder(){if(!ac)return;var n=ac.sampleRate*3,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.2);var s=ac.createBufferSource();s.buffer=b;var f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=200;var g=ac.createGain();g.gain.value=st.vol;s.connect(f);f.connect(g);g.connect(ac.destination);s.start()}
 function fit(){if(!$('drive').classList.contains('on'))return;var nb=$('spd').getBoundingClientRect().bottom,dk=$('dock').getBoundingClientRect().top,bt=dk;
