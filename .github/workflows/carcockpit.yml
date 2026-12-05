@@ -30,7 +30,6 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import json
-
           p = Path("proj/app/src/main/assets/index.html")
           s = p.read_text(encoding="utf-8")
           lines = s.splitlines()
@@ -53,9 +52,56 @@ jobs:
           print("Patched 5 asphalt-only preset backgrounds.")
           PY
 
-      - name: Verify background patch
+      - name: Add solid color background themes and dashboard spacing
         run: |
-          grep -o 'طريق أسفلتي[^"]*' proj/app/src/main/assets/index.html | head -5
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("proj/app/src/main/assets/index.html")
+          s = p.read_text(encoding="utf-8")
+          if 'id="solidbgs"' not in s:
+              marker = '<div class="cd s"><b>خلفيات طرق أسفلتية 4K</b>'
+              block = '<div class="cd s"><b>خلفيات ثابتة بدون صور</b><div id="solidbgs"></div><div class="r"><button onclick="setSolid(-1)">استعادة الأصلي أخضر / أزرق</button></div></div>\n'
+              if marker not in s: raise SystemExit("Background settings anchor not found")
+              s = s.replace(marker, block + marker, 1)
+          css = '#solidbgs{display:flex;flex-wrap:wrap;gap:.7vmin}#solidbgs .ch{font-weight:650;border-radius:12px;padding:1.1vmin 1.5vmin}#gw{transform:translateY(1.4vmin)}#du{transform:translateY(-1.1vmin);font-weight:600;letter-spacing:.015em}'
+          if '#solidbgs{display:flex' not in s:
+              if '</style>' not in s: raise SystemExit("CSS closing tag not found")
+              s = s.replace('</style>', css + '</style>', 1)
+          palette = '''var SOLID=[
+           ["أخضر / أزرق الأصلي","#168b58","#071b2c","#0b4261"],
+           ["أخضر داكن","#176b45","#06170f","#103d2a"],
+           ["كحلي أزرق","#287bb8","#071426","#102f52"],
+           ["تيتانيوم","#a7b0b9","#15191e","#39434d"],
+           ["فضي وأخضر","#91a7a0","#111a18","#29443b"],
+           ["زمردي","#20a779","#061c18","#104c3c"],
+           ["جرافيت","#82909b","#101418","#303a43"],
+           ["أسود فحمي","#68727c","#050607","#171c21"],
+           ["أزرق ملكي","#398be8","#07142b","#123d70"]
+          ];
+          function setSolid(i){S.solid=i;S.bi=-1;sv();ap()}
+          '''
+          if 'var SOLID=[' not in s:
+              marker = 'function cp(a,on,f)'
+              if marker not in s: raise SystemExit("JavaScript palette anchor not found")
+              s = s.replace(marker, palette + marker, 1)
+          solid_apply = "if(S.solid===undefined)S.solid=-1;if(S.solid>=0){var q=SOLID[S.solid%SOLID.length];a=q[1];b=q[2];c=q[3];bg='linear-gradient(145deg,'+q[2]+','+q[3]+')'}"
+          if 'if(S.solid===undefined)S.solid=-1;' not in s:
+              marker = "if(S.ch>=0){"
+              if marker not in s: raise SystemExit("Theme application anchor not found")
+              s = s.replace(marker, solid_apply + marker, 1)
+          if "$('solidbgs').innerHTML=cp(SOLID" not in s:
+              marker = "$('tps').innerHTML=cp(TP,-1,'ta');"
+              if marker not in s: raise SystemExit("Dashboard render anchor not found")
+              s = s.replace(marker, marker + "$('solidbgs').innerHTML=cp(SOLID,S.solid===undefined?-1:S.solid,'setSolid');", 1)
+          p.write_text(s, encoding="utf-8")
+          print("Added 9 solid palettes, restore-original control, and spacing adjustments.")
+          PY
+
+      - name: Verify background and solid palette patches
+        run: |
+          grep -q 'id="solidbgs"' proj/app/src/main/assets/index.html
+          grep -q 'var SOLID=' proj/app/src/main/assets/index.html
+          grep -q 'function setSolid(i)' proj/app/src/main/assets/index.html
           test "$(grep -o 'طريق أسفلتي' proj/app/src/main/assets/index.html | wc -l)" -ge 5
 
       - name: Set up JDK
@@ -95,7 +141,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add CarCockpit-project.zip
-          git commit -m "Update CarCockpit with asphalt-only 4K road backgrounds" || echo "No archive changes"
+          git commit -m "Update CarCockpit with new background themes" || echo "No archive changes"
           git push
 
       - name: Upload CarCockpit APK and updated project ZIP
