@@ -1,4 +1,4 @@
-name: Inspect CarCockpit archive
+name: Inspect CarCockpit source sections
 on:
   push:
     paths:
@@ -9,12 +9,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect archive contents
-        run: |
+      - run: |
           unzip -q CarCockpit-project.zip -d proj
-          echo '--- FILE TREE ---'
-          find proj -maxdepth 5 -type f | sort | head -250
-          echo '--- SOURCE CANDIDATES ---'
-          find proj -type f \( -name '*.html' -o -name '*.js' -o -name '*.kt' -o -name '*.java' -o -name '*.xml' -o -name '*.json' \) -print
-          echo '--- THEME / BACKGROUND REFERENCES ---'
-          grep -RniE 'theme|background|wallpaper|forest|road|nature|photo|image' proj --include='*.html' --include='*.js' --include='*.kt' --include='*.java' --include='*.xml' | head -300 || true
+          echo '--- HTML 145-175 ---'
+          sed -n '145,175p' proj/app/src/main/assets/index.html
+          echo '--- HTML 280-305 ---'
+          sed -n '280,305p' proj/app/src/main/assets/index.html
+          echo '--- HTML 350-375 ---'
+          sed -n '350,375p' proj/app/src/main/assets/index.html
+          echo '--- HTML 1-120 ---'
+          sed -n '1,120p' proj/app/src/main/assets/index.html
