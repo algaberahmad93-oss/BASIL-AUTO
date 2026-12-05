@@ -109,131 +109,222 @@ class MainActivity : Activity(), LocationListener {
         else -> Color.rgb(123, 207, 244)
     }
 
+    private lateinit var leftDial: DashboardDial
+    private lateinit var rightDial: DashboardDial
+
     private fun buildDashboard() {
         rootFrame = FrameLayout(this)
         dashboard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(8), dp(18), dp(8))
+            setPadding(dp(10), dp(5), dp(10), dp(5))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(4,17,38), Color.rgb(16,45,79), Color.rgb(3,12,29)))
         }
-        applyThemeBackground()
 
-        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        val settings = textButton("⚙") { showAppearanceSettings() }
-        header.addView(settings, LinearLayout.LayoutParams(dp(54), dp(48)).apply { marginEnd = dp(8) })
-        wifiStatusText = textButton("Wi-Fi") { openSystemSettings(SettingsPanel.WIFI) }
-        header.addView(wifiStatusText, LinearLayout.LayoutParams(dp(82), dp(44)).apply { marginEnd = dp(6) })
+        // Top control strip
+        val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val appsTop = textButton("▦") { showAllApps() }
+        top.addView(appsTop, LinearLayout.LayoutParams(dp(42), dp(38)))
+        val wifi = textButton("Wi-Fi") { openSystemSettings(SettingsPanel.WIFI) }
+        top.addView(wifi, LinearLayout.LayoutParams(dp(68), dp(36)).apply { marginStart = dp(5) })
         bluetoothStatusText = textButton("Bluetooth") { openSystemSettings(SettingsPanel.BLUETOOTH) }
-        header.addView(bluetoothStatusText, LinearLayout.LayoutParams(dp(112), dp(44)).apply { marginEnd = dp(8) })
-        val youtubeButton = textButton("▶  YouTube") { toggleYouTube() }
-        header.addView(youtubeButton, LinearLayout.LayoutParams(dp(125), dp(46)))
-        clockText = TextView(this).apply {
-            textSize = 34f
+        top.addView(bluetoothStatusText, LinearLayout.LayoutParams(dp(88), dp(36)).apply { marginStart = dp(5) })
+        top.addView(textButton("▶") { toggleYouTube() }, LinearLayout.LayoutParams(dp(42), dp(36)).apply { marginStart = dp(5) })
+        top.addView(textButton("Maps") { openMaps() }, LinearLayout.LayoutParams(dp(55), dp(36)).apply { marginStart = dp(5) })
+        val brand = TextView(this).apply {
+            text = "BASIL AUTO"
+            textSize = 21f
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            setShadowLayer(10f, 0f, 0f, Color.CYAN)
         }
-        header.addView(clockText, LinearLayout.LayoutParams(dp(150), dp(48)).apply { marginStart = dp(12) })
-        dashboard.addView(header, LinearLayout.LayoutParams(-1, dp(52)))
+        top.addView(brand, LinearLayout.LayoutParams(0, dp(40), 1f))
+        top.addView(textButton("⌂") { showHomeInfo() }, LinearLayout.LayoutParams(dp(42), dp(36)))
+        top.addView(textButton("↶") { chooseTheme() }, LinearLayout.LayoutParams(dp(42), dp(36)).apply { marginStart = dp(5) })
+        top.addView(textButton("⚙") { showAppearanceSettings() }, LinearLayout.LayoutParams(dp(42), dp(36)).apply { marginStart = dp(5) })
+        dashboard.addView(top, LinearLayout.LayoutParams(-1, dp(42)))
 
-        val middle = FrameLayout(this)
-        val centerStack = LinearLayout(this).apply {
+        // Weather / clock / date capsule
+        val info = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            background = glassBackground()
+            setPadding(dp(12), dp(3), dp(12), dp(3))
+        }
+        val weather = TextView(this).apply {
+            text = "☀  الطقس"
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+        info.addView(weather, LinearLayout.LayoutParams(0, dp(35), 1f))
+        val sep1 = dividerView()
+        info.addView(sep1, LinearLayout.LayoutParams(dp(1), dp(24)))
+        clockText = TextView(this).apply {
+            textSize = 25f
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+        info.addView(clockText, LinearLayout.LayoutParams(dp(115), dp(35)))
+        info.addView(dividerView(), LinearLayout.LayoutParams(dp(1), dp(24)))
+        val date = TextView(this).apply {
+            text = SimpleDateFormat("EEEE  yyyy-MM-dd", Locale("ar")).format(Date())
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+        info.addView(date, LinearLayout.LayoutParams(0, dp(35), 1f))
+        dashboard.addView(info, LinearLayout.LayoutParams(dp(430), dp(39)).apply { gravity = Gravity.CENTER; topMargin = dp(3) })
+
+        // Main instrument row: left speedometer, central vehicle/speed, right OBD tachometer.
+        val main = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
+        leftDial = DashboardDial(this, "km/h", 240, accent())
+        main.addView(leftDial, LinearLayout.LayoutParams(0, dp(228), 1.05f))
+        val center = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                setColor(Color.argb(12, 255,255,255))
+                setStroke(dp(1), Color.argb(90, 83,205,255))
+                cornerRadius = dp(22).toFloat()
+            }
+        }
+        val car = TextView(this).apply {
+            text = "🚘"
+            textSize = 76f
+            gravity = Gravity.CENTER
+            setShadowLayer(14f,0f,5f,Color.BLACK)
+        }
+        center.addView(car, FrameLayout.LayoutParams(-1, dp(115), Gravity.CENTER))
+        val speedPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
-        val speedTitle = TextView(this).apply {
+        val label = TextView(this).apply {
             text = "GPS SPEED"
-            textSize = 13f
-            letterSpacing = 0.18f
+            textSize = 11f
+            letterSpacing = .16f
             setTextColor(Color.LTGRAY)
         }
-        centerStack.addView(speedTitle)
+        speedPanel.addView(label)
         speedText = TextView(this).apply {
             text = "0"
+            textSize = 56f
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
-            textSize = when (speedStyle) { 1 -> 82f; 2 -> 54f; else -> 108f }
-            setShadowLayer(14f, 0f, 2f, Color.argb(150, 0, 0, 0))
+            setShadowLayer(12f,0f,2f,Color.CYAN)
         }
-        centerStack.addView(speedText)
+        speedPanel.addView(speedText)
         speedUnit = TextView(this).apply {
-            text = "كم/س"
-            textSize = 19f
+            text = "كم/ساعة"
+            textSize = 14f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         }
-        centerStack.addView(speedUnit)
+        speedPanel.addView(speedUnit)
         gpsText = TextView(this).apply {
-            text = "بانتظار إشارة GPS"
-            textSize = 11f
-            setTextColor(Color.LTGRAY)
+            text = "بانتظار GPS"
+            textSize = 10f
+            setTextColor(Color.rgb(105,235,170))
             gravity = Gravity.CENTER
         }
-        centerStack.addView(gpsText)
-        gaugeOverlay = PremiumSpeedGauge(this, speedStyle, accent())
-        middle.addView(gaugeOverlay, FrameLayout.LayoutParams(-1, -1))
-        middle.addView(centerStack, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        speedPanel.addView(gpsText)
+        center.addView(speedPanel, FrameLayout.LayoutParams(-1, dp(112), Gravity.BOTTOM))
+        main.addView(center, LinearLayout.LayoutParams(0, dp(228), 1.1f).apply { setMargins(dp(5),0,dp(5),0) })
+        rightDial = DashboardDial(this, "x1000 RPM", 8, accent())
+        rightDial.setValueText("--")
+        main.addView(rightDial, LinearLayout.LayoutParams(0, dp(228), 1.05f))
+        dashboard.addView(main, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        val dhikrSide = TextView(this).apply {
-            text = adhkar[0]
-            textSize = 19f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            maxLines = 2
-            setShadowLayer(5f, 1f, 2f, Color.BLACK)
-        }
-        dhikrText = dhikrSide
-        middle.addView(dhikrSide, FrameLayout.LayoutParams(-1, dp(48), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-            leftMargin = dp(110); rightMargin = dp(110); topMargin = dp(8)
-        })
+        // Lower information cards
+        val lower = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
+        val prayer = infoCard("مواقيت الصلاة", "الفجر  --:--     الظهر  --:--\nالعصر  --:--     المغرب  --:--\nالعشاء  --:--", 1.05f)
+        lower.addView(prayer, LinearLayout.LayoutParams(0, dp(72), 1.05f).apply { marginEnd = dp(5) })
+        val dhikr = infoCard("ذكر ودعاء", adhkar[dhikrIndex % adhkar.size], 1.35f)
+        dhikrText = (dhikr.getChildAt(1) as TextView)
+        lower.addView(dhikr, LinearLayout.LayoutParams(0, dp(72), 1.35f).apply { marginEnd = dp(5) })
+        val gpsCard = infoCard("سرعة GPS", "0 كم/ساعة\nحد السرعة: 100", .9f)
+        lower.addView(gpsCard, LinearLayout.LayoutParams(0, dp(72), .9f))
+        dashboard.addView(lower, LinearLayout.LayoutParams(-1, dp(76)))
 
-        val gpsBadge = TextView(this).apply {
-            text = "● GPS"
-            textSize = 12f
-            setTextColor(accent())
+        // Bottom app dock
+        val dock = LinearLayout(this).apply {
             gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(Color.argb(145, 2,12,29))
+                setStroke(dp(1), Color.rgb(0,150,255))
+                cornerRadius = dp(28).toFloat()
+            }
+            setPadding(dp(6), dp(2), dp(6), dp(2))
         }
-        middle.addView(gpsBadge, FrameLayout.LayoutParams(dp(76), dp(34), Gravity.BOTTOM or Gravity.START))
-        dashboard.addView(middle, LinearLayout.LayoutParams(-1, 0, 1f))
-
-        val footer = LinearLayout(this).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(3), 0, 0)
-        }
-        val items = listOf(
-            Triple("＋", "إضافة", { showAllApps() }),
-            Triple("⚙", "الإعدادات", { showAppearanceSettings() }),
-            Triple("♫", "مشغل الموسيقى", { showMusicHint() }),
-            Triple("▦", "التطبيقات", { showAllApps() }),
-            Triple("▶", "YouTube", { toggleYouTube() })
+        val dockItems = listOf(
+            Triple("▦","التطبيقات",{ showAllApps() }),
+            Triple("▶","YouTube",{ toggleYouTube() }),
+            Triple("◆","خرائط",{ openMaps() }),
+            Triple("▷","Play",{ openStore() }),
+            Triple("🌐","Chrome",{ openNamedApp("com.android.chrome") }),
+            Triple("☎","الهاتف",{ openNamedApp("com.android.dialer") }),
+            Triple("♫","الموسيقى",{ openNamedApp("com.android.music") })
         )
-        items.forEachIndexed { index, item ->
+        dockItems.forEachIndexed { index, item ->
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 setOnClickListener { item.third() }
                 addView(TextView(this@MainActivity).apply {
-                    text = item.first
-                    textSize = 29f
-                    setTextColor(if (index == 2) Color.rgb(231, 160, 202) else accent())
-                    gravity = Gravity.CENTER
+                    text = item.first; textSize = 25f; gravity = Gravity.CENTER
+                    setTextColor(if(index==1) Color.rgb(255,70,70) else Color.rgb(70,180,255))
                 })
                 addView(TextView(this@MainActivity).apply {
-                    text = item.second
-                    textSize = 13f
+                    text = item.second; textSize = 10f; gravity = Gravity.CENTER
                     setTextColor(Color.WHITE)
-                    gravity = Gravity.CENTER
                 })
             }
-            footer.addView(tile, LinearLayout.LayoutParams(0, dp(64), 1f))
-            if (index < items.lastIndex) {
-                val line = View(this).apply { setBackgroundColor(Color.argb(100, 235, 190, 120)) }
-                footer.addView(line, LinearLayout.LayoutParams(dp(1), dp(38)))
-            }
+            dock.addView(tile, LinearLayout.LayoutParams(0, dp(54), 1f))
         }
-        dashboard.addView(footer, LinearLayout.LayoutParams(-1, dp(68)))
-        rootFrame.addView(dashboard, FrameLayout.LayoutParams(-1, -1))
+        dashboard.addView(dock, LinearLayout.LayoutParams(-1, dp(58)).apply { topMargin = dp(3) })
+        rootFrame.addView(dashboard, FrameLayout.LayoutParams(-1,-1))
         setContentView(rootFrame)
+    }
+
+    private fun glassBackground(): GradientDrawable = GradientDrawable().apply {
+        setColor(Color.argb(125, 4,18,42))
+        setStroke(dp(1), Color.argb(210, 45,174,255))
+        cornerRadius = dp(16).toFloat()
+    }
+
+    private fun dividerView() = View(this).apply { setBackgroundColor(Color.argb(180, 90,190,255)) }
+
+    private fun infoCard(title: String, body: String, weight: Float): LinearLayout {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = glassBackground()
+            setPadding(dp(7), dp(3), dp(7), dp(3))
+        }
+        card.addView(TextView(this).apply {
+            text = title; textSize = 12f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(255,210,120)); typeface = Typeface.DEFAULT_BOLD
+        })
+        card.addView(TextView(this).apply {
+            text = body; textSize = 11f; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE); maxLines = 3
+        }, LinearLayout.LayoutParams(-1, 0, 1f))
+        return card
+    }
+
+    private fun openMaps() {
+        try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q="))) }
+        catch (_: Exception) { Toast.makeText(this, "لا يوجد تطبيق خرائط مثبت", Toast.LENGTH_SHORT).show() }
+    }
+    private fun openStore() = openNamedApp("com.android.vending")
+    private fun openNamedApp(pkg: String) {
+        val intent = packageManager.getLaunchIntentForPackage(pkg)
+        if (intent != null) startActivity(intent)
+        else Toast.makeText(this, "التطبيق غير مثبت على الجهاز", Toast.LENGTH_SHORT).show()
+    }
+    private fun showHomeInfo() {
+        Toast.makeText(this, "BASIL AUTO — لوحة قيادة السيارة", Toast.LENGTH_SHORT).show()
     }
 
     private fun applyThemeBackground() {
@@ -595,7 +686,7 @@ class MainActivity : Activity(), LocationListener {
     override fun onLocationChanged(location: Location) {
         val speed = if (location.hasSpeed()) location.speed * 3.6f else 0f
         speedText.text = String.format(Locale.US, "%.0f", speed)
-        if (::gaugeOverlay.isInitialized) gaugeOverlay.setSpeed(speed)
+        if (::gaugeOverlay.isInitialized) gaugeOverlay.setSpeed(speed)\n        if (::leftDial.isInitialized) leftDial.setSpeed(speed)
         gpsText.text = "دقة GPS ±${location.accuracy.toInt()} م"
     }
 
@@ -676,6 +767,39 @@ private class SpeedGaugeOverlay(
                 canvas.drawLine(x, bottom, x, top, track)
                 canvas.drawLine(x, bottom, x, bottom - (bottom-top)*fraction, progress)
             }
+        }
+    }
+}
+\n
+private class DashboardDial(context: android.content.Context, private val unit: String, private val maxValue: Int, private val accentColor: Int) : View(context) {
+    private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private var value = 0f
+    private var customValue: String? = null
+    fun setSpeed(v: Float) { value = v.coerceIn(0f,maxValue.toFloat()); invalidate() }
+    fun setValueText(v: String) { customValue = v; invalidate() }
+    override fun onDraw(c: android.graphics.Canvas) {
+        super.onDraw(c)
+        val d = resources.displayMetrics.density
+        val cx=width/2f; val cy=height*.55f; val r=minOf(width*.43f,height*.43f)
+        val oval=android.graphics.RectF(cx-r,cy-r,cx+r,cy+r)
+        p.style=android.graphics.Paint.Style.STROKE; p.strokeCap=android.graphics.Paint.Cap.ROUND
+        p.strokeWidth=8f*d; p.color=android.graphics.Color.argb(70,255,255,255)
+        c.drawArc(oval,135f,270f,false,p)
+        p.strokeWidth=3f*d; p.color=android.graphics.Color.rgb(0,174,255)
+        c.drawArc(oval,135f,270f*(value/maxValue),false,p)
+        p.style=android.graphics.Paint.Style.FILL; p.textAlign=android.graphics.Paint.Align.CENTER
+        p.color=android.graphics.Color.WHITE; p.textSize=13f*d
+        p.typeface=android.graphics.Typeface.DEFAULT_BOLD
+        c.drawText(unit,cx,cy-r*.38f,p)
+        p.textSize=38f*d; p.color=android.graphics.Color.WHITE
+        c.drawText(customValue ?: String.format(java.util.Locale.US,"%.0f",value),cx,cy+13f*d,p)
+        p.textSize=10f*d; p.color=android.graphics.Color.LTGRAY
+        val steps=6
+        for(i in 0..steps) {
+            val a=Math.toRadians(135.0+i*45.0)
+            val tx=cx+kotlin.math.cos(a).toFloat()*r*.77f
+            val ty=cy+kotlin.math.sin(a).toFloat()*r*.77f
+            c.drawText((maxValue*i/steps).toString(),tx,ty,p)
         }
     }
 }
