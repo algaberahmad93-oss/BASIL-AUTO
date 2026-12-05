@@ -1,0 +1,20 @@
+name: Inspect CarCockpit archive
+on:
+  push:
+    paths:
+      - '.github/workflows/inspect-carcockpit.yml'
+  workflow_dispatch:
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect archive contents
+        run: |
+          unzip -q CarCockpit-project.zip -d proj
+          echo '--- FILE TREE ---'
+          find proj -maxdepth 5 -type f | sort | head -250
+          echo '--- SOURCE CANDIDATES ---'
+          find proj -type f \( -name '*.html' -o -name '*.js' -o -name '*.kt' -o -name '*.java' -o -name '*.xml' -o -name '*.json' \) -print
+          echo '--- THEME / BACKGROUND REFERENCES ---'
+          grep -RniE 'theme|background|wallpaper|forest|road|nature|photo|image' proj --include='*.html' --include='*.js' --include='*.kt' --include='*.java' --include='*.xml' | head -300 || true
