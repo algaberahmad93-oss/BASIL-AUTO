@@ -292,7 +292,7 @@ class MainActivity : Activity(), LocationListener {
         val lower = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
         val gpsCard = infoCard("GPS / حد السرعة", "0 كم/س  •  حد شخصي: $speedLimitKmh", 1f)
         lower.addView(gpsCard, LinearLayout.LayoutParams(0, dp(49), 1f).apply { marginEnd = dp(5) })
-        gpsCard.setOnClickListener { showSpeedLimitDialog() }
+        gpsCard.setOnClickListener { chooseSpeedLimit() }
         val obdCard = infoCard("المحرك", "OBD-II • بانتظار الاتصال", 1f)
         lower.addView(obdCard, LinearLayout.LayoutParams(0, dp(49), 1f).apply { marginEnd = dp(5) })
         obdCard.setOnClickListener { chooseObdDevice() }
