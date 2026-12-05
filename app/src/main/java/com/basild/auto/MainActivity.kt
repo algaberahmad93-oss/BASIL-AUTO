@@ -1031,25 +1031,23 @@ class MainActivity : Activity(), LocationListener {
     private fun requestGps() {
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 100)
-            gpsText.text = "امنح إذن الموقع لقياس السرعة"
             return
         }
         try {
             if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 1f, this)
-                gpsText.text = "GPS متصل"
-            } else gpsText.text = "فعّل GPS"
-        } catch (_: SecurityException) { gpsText.text = "إذن الموقع غير متاح" }
+            }
+        } catch (_: SecurityException) { }
     }
 
     override fun onLocationChanged(location: Location) {
         lastLocation = Location(location)
         val rawSpeed = if (location.hasSpeed()) location.speed * 3.6f else 0f
         val speed = if (location.accuracy <= 35f) rawSpeed.coerceIn(0f, 260f) else 0f
-        speedText.text = String.format(Locale.US, "%.0f", speed)
+        if (::speedText.isInitialized) speedText.text = String.format(Locale.US, "%.0f", speed)
         if (::gaugeOverlay.isInitialized) gaugeOverlay.setSpeed(speed)
         if (::leftDial.isInitialized) leftDial.setSpeed(speed)
-        gpsText.text = "دقة GPS ±${location.accuracy.toInt()} م"
+        if (::gpsText.isInitialized) gpsText.text = "دقة GPS ±${location.accuracy.toInt()} م"
         refreshLiveDataIfNeeded(location)
     }
 
