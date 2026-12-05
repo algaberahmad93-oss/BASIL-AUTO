@@ -633,6 +633,9 @@ class MainActivity : Activity(), LocationListener {
             dial.setDialColor(colors[prefs.getInt("${key}_color", 0).coerceIn(colors.indices)])
             dial.setDialScale(when(prefs.getInt("${key}_size", 1).coerceIn(0,2)) { 0 -> .84f; 2 -> 1.12f; else -> 1f })
             dial.setDialAlpha(intArrayOf(90,166,255)[prefs.getInt("${key}_alpha", 2).coerceIn(0,2)])
+            dial.setShowLabels(prefs.getBoolean("${key}_labels", true))
+            dial.setShowTicks(prefs.getBoolean("${key}_ticks", true))
+            dial.setNeedleStyle(prefs.getInt("${key}_needle", 0))
         }
         restore(leftDial, "speed_dial")
         restore(rightDial, "rpm_dial")
@@ -641,60 +644,42 @@ class MainActivity : Activity(), LocationListener {
     private fun chooseDialSettings(isSpeed: Boolean) {
         val dial = if (isSpeed) leftDial else rightDial
         val title = if (isSpeed) "عداد السرعة GPS" else "عداد دوران المحرك RPM"
-        val keys = if (isSpeed) "speed_dial" else "rpm_dial"
-        val items = arrayOf("نمط شكل العداد", "لون المؤشر", "حجم العداد", "شفافية العداد", "استعادة الإعدادات")
-        AlertDialog.Builder(this).setTitle("تخصيص $title")
-            .setItems(items) { _, choice ->
-                when (choice) {
-                    0 -> {
-                        val names = arrayOf("رياضي دائري", "كلاسيكي بتدريجات", "قوس مضيء")
-                        AlertDialog.Builder(this).setTitle("اختر نمط العداد")
-                            .setSingleChoiceItems(names, getSharedPreferences("basil_dashboard", MODE_PRIVATE).getInt("${keys}_style", 0)) { d, which ->
-                                dial.setStyle(which)
-                                getSharedPreferences("basil_dashboard", MODE_PRIVATE).edit().putInt("${keys}_style", which).apply()
-                                d.dismiss()
-                            }.setNegativeButton("إغلاق", null).show()
-                    }
-                    1 -> {
-                        val colors = arrayOf("أزرق كهربائي", "ذهبي", "أخضر", "أحمر", "أبيض")
-                        val values = intArrayOf(Color.rgb(45,190,255), Color.rgb(239,195,105), Color.rgb(75,220,145), Color.rgb(255,85,85), Color.WHITE)
-                        val selected = getSharedPreferences("basil_dashboard", MODE_PRIVATE).getInt("${keys}_color", 0).coerceIn(values.indices)
-                        AlertDialog.Builder(this).setTitle("لون العداد")
-                            .setSingleChoiceItems(colors, selected) { d, which ->
-                                dial.setDialColor(values[which])
-                                getSharedPreferences("basil_dashboard", MODE_PRIVATE).edit().putInt("${keys}_color", which).apply()
-                                d.dismiss()
-                            }.setNegativeButton("إغلاق", null).show()
-                    }
-                    2 -> {
-                        val sizes = arrayOf("صغير", "متوسط", "كبير")
-                        val selected = getSharedPreferences("basil_dashboard", MODE_PRIVATE).getInt("${keys}_size", 1).coerceIn(0,2)
-                        AlertDialog.Builder(this).setTitle("حجم العداد")
-                            .setSingleChoiceItems(sizes, selected) { d, which ->
-                                dial.setDialScale(when(which) { 0 -> .84f; 2 -> 1.12f; else -> 1f })
-                                getSharedPreferences("basil_dashboard", MODE_PRIVATE).edit().putInt("${keys}_size", which).apply()
-                                d.dismiss()
-                            }.setNegativeButton("إغلاق", null).show()
-                    }
-                    3 -> {
-                        val levels = arrayOf("شفاف 35%", "متوسط 65%", "واضح 100%")
-                        val selected = getSharedPreferences("basil_dashboard", MODE_PRIVATE).getInt("${keys}_alpha", 2).coerceIn(0,2)
-                        AlertDialog.Builder(this).setTitle("شفافية رسم العداد")
-                            .setSingleChoiceItems(levels, selected) { d, which ->
-                                dial.setDialAlpha(intArrayOf(90,166,255)[which])
-                                getSharedPreferences("basil_dashboard", MODE_PRIVATE).edit().putInt("${keys}_alpha", which).apply()
-                                d.dismiss()
-                            }.setNegativeButton("إغلاق", null).show()
-                    }
-                    4 -> {
-                        dial.resetDial()
-                        getSharedPreferences("basil_dashboard", MODE_PRIVATE).edit()
-                            .remove("${keys}_style").remove("${keys}_color").remove("${keys}_size").remove("${keys}_alpha").apply()
-                    }
+        val key = if (isSpeed) "speed_dial" else "rpm_dial"
+        val prefs = getSharedPreferences("basil_dashboard", MODE_PRIVATE)
+        val colors = intArrayOf(Color.rgb(45,190,255), Color.rgb(239,195,105), Color.rgb(75,220,145), Color.rgb(255,85,85), Color.WHITE, Color.rgb(190,130,255))
+        val colorNames = arrayOf("أزرق كهربائي", "ذهبي", "أخضر", "أحمر", "أبيض", "بنفسجي")
+        val sections = arrayOf("① تصميم العداد", "② الألوان والإضاءة", "③ الحجم", "④ الشفافية", "⑤ التدريجات والأرقام", "⑥ شكل الإبرة", "⑦ إعادة ضبط")
+        AlertDialog.Builder(this).setTitle("مركز التحكم • $title").setItems(sections) { _, section ->
+            when (section) {
+                0 -> {
+                    val names = arrayOf("رياضي دائري", "كلاسيكي بتدريجات", "قوس مضيء متدرج")
+                    AlertDialog.Builder(this).setTitle("تصميم العداد").setSingleChoiceItems(names, prefs.getInt("${key}_style", 0).coerceIn(0,2)) { d, which ->
+                        dial.setStyle(which); prefs.edit().putInt("${key}_style", which).apply(); d.dismiss()
+                    }.setNegativeButton("رجوع", null).show()
                 }
-            }.setNegativeButton("إغلاق", null).show()
+                1 -> AlertDialog.Builder(this).setTitle("لون الإضاءة").setSingleChoiceItems(colorNames, prefs.getInt("${key}_color", 0).coerceIn(colors.indices)) { d, which ->
+                    dial.setDialColor(colors[which]); prefs.edit().putInt("${key}_color", which).apply(); d.dismiss()
+                }.setNegativeButton("رجوع", null).show()
+                2 -> AlertDialog.Builder(this).setTitle("حجم العداد").setSingleChoiceItems(arrayOf("صغير", "متوسط", "كبير"), prefs.getInt("${key}_size", 1).coerceIn(0,2)) { d, which ->
+                    dial.setDialScale(when(which) { 0 -> .80f; 2 -> 1.12f; else -> 1f }); prefs.edit().putInt("${key}_size", which).apply(); d.dismiss()
+                }.setNegativeButton("رجوع", null).show()
+                3 -> AlertDialog.Builder(this).setTitle("شفافية العداد").setSingleChoiceItems(arrayOf("شفاف 35%", "متوسط 65%", "واضح 100%"), prefs.getInt("${key}_alpha", 2).coerceIn(0,2)) { d, which ->
+                    dial.setDialAlpha(intArrayOf(90,166,255)[which]); prefs.edit().putInt("${key}_alpha", which).apply(); d.dismiss()
+                }.setNegativeButton("رجوع", null).show()
+                4 -> {
+                    val checked = booleanArrayOf(prefs.getBoolean("${key}_labels", true), prefs.getBoolean("${key}_ticks", true))
+                    AlertDialog.Builder(this).setTitle("التدريجات والأرقام").setMultiChoiceItems(arrayOf("إظهار أرقام التدريج", "إظهار علامات التدريج"), checked) { _, which, enabled ->
+                        if (which == 0) { dial.setShowLabels(enabled); prefs.edit().putBoolean("${key}_labels", enabled).apply() }
+                        else { dial.setShowTicks(enabled); prefs.edit().putBoolean("${key}_ticks", enabled).apply() }
+                    }.setPositiveButton("تم", null).show()
+                }
+                5 -> AlertDialog.Builder(this).setTitle("شكل الإبرة").setSingleChoiceItems(arrayOf("رفيعة", "عريضة", "إخفاء الإبرة"), prefs.getInt("${key}_needle", 0).coerceIn(0,2)) { d, which ->
+                    dial.setNeedleStyle(which); prefs.edit().putInt("${key}_needle", which).apply(); d.dismiss()
+                }.setNegativeButton("رجوع", null).show()
+                6 -> { dial.resetDial(); prefs.edit().remove("${key}_style").remove("${key}_color").remove("${key}_size").remove("${key}_alpha").remove("${key}_labels").remove("${key}_ticks").remove("${key}_needle").apply() }
+            }
+        }.setNegativeButton("إغلاق", null).show()
     }
-
     private fun chooseSpeedLimit() {
         val field = EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
@@ -1133,6 +1118,9 @@ private class DashboardDial(context: android.content.Context, private val unit: 
     private var dialStyle = 0
     private var dialScale = 1f
     private var dialAlpha = 255
+    private var showLabels = true
+    private var showTicks = true
+    private var needleStyle = 0
 
     fun setSpeed(v: Float) { value = v.coerceIn(0f, maxValue.toFloat()); customValue = null; invalidate() }
     fun setValueText(v: String) {
@@ -1144,7 +1132,10 @@ private class DashboardDial(context: android.content.Context, private val unit: 
     fun setDialColor(v: Int) { dialColor = v; invalidate() }
     fun setDialScale(v: Float) { dialScale = v.coerceIn(.75f,1.2f); invalidate() }
     fun setDialAlpha(v: Int) { dialAlpha = v.coerceIn(55,255); invalidate() }
-    fun resetDial() { dialStyle=0; dialScale=1f; dialAlpha=255; dialColor=if(unit=="km/h") Color.rgb(45,190,255) else Color.rgb(239,177,69); invalidate() }
+    fun setShowLabels(v: Boolean) { showLabels = v; invalidate() }
+    fun setShowTicks(v: Boolean) { showTicks = v; invalidate() }
+    fun setNeedleStyle(v: Int) { needleStyle = v.coerceIn(0,2); invalidate() }
+    fun resetDial() { dialStyle=0; dialScale=1f; dialAlpha=255; dialColor=if(unit=="km/h") Color.rgb(45,190,255) else Color.rgb(239,177,69); showLabels=true; showTicks=true; needleStyle=0; invalidate() }
 
     override fun onDraw(canvas: android.graphics.Canvas) {
         super.onDraw(canvas)
@@ -1154,33 +1145,35 @@ private class DashboardDial(context: android.content.Context, private val unit: 
         val radius = minOf(width * .405f, height * .405f) * dialScale
         if (radius <= 0f) return
         val oval = android.graphics.RectF(cx-radius, cy-radius, cx+radius, cy+radius)
-        val start = 135f
-        val sweep = 270f
+        val start = if (dialStyle == 1) 150f else 135f
+        val sweep = if (dialStyle == 1) 240f else 270f
         val fraction = (value / maxValue.toFloat()).coerceIn(0f,1f)
 
         paint.style = android.graphics.Paint.Style.STROKE
         paint.strokeCap = android.graphics.Paint.Cap.ROUND
-        paint.strokeWidth = 9f * density
+        paint.strokeWidth = if (dialStyle == 2) 13f * density else 9f * density
         paint.color = Color.argb((65f * dialAlpha / 255f).toInt(), 220,230,245)
         canvas.drawArc(oval,start,sweep,false,paint)
-        paint.strokeWidth = 4f * density
+        paint.strokeWidth = if (dialStyle == 2) 6f * density else 4f * density
         paint.color = Color.argb(dialAlpha,Color.red(dialColor),Color.green(dialColor),Color.blue(dialColor))
         canvas.drawArc(oval,start,sweep*fraction,false,paint)
 
         // Fine scale marks and major labels make this a true instrument dial.
-        for (i in 0..24) {
-            val angle = Math.toRadians(start + sweep * i / 24.0)
+        val divisions = if (dialStyle == 1) 30 else 24
+        if (showTicks) for (i in 0..divisions) {
+            val angle = Math.toRadians(start + sweep * i / divisions.toDouble())
             val outer = radius * .91f
-            val inner = if (i % 4 == 0) radius * .76f else radius * .83f
+            val major = if (dialStyle == 1) i % 5 == 0 else i % 4 == 0
+            val inner = if (major) radius * .76f else radius * .83f
             val x1 = cx + kotlin.math.cos(angle).toFloat()*inner
             val y1 = cy + kotlin.math.sin(angle).toFloat()*inner
             val x2 = cx + kotlin.math.cos(angle).toFloat()*outer
             val y2 = cy + kotlin.math.sin(angle).toFloat()*outer
             paint.style = android.graphics.Paint.Style.STROKE
-            paint.strokeWidth = (if(i%4==0) 2.4f else 1.2f)*density
+            paint.strokeWidth = (if(major) 2.4f else 1.2f)*density
             paint.color = Color.argb((if(i%4==0) 235 else 115)*dialAlpha/255,235,239,245)
             canvas.drawLine(x1,y1,x2,y2,paint)
-            if(i%4==0) {
+            if(showLabels && major) {
                 paint.style = android.graphics.Paint.Style.FILL
                 paint.textAlign = android.graphics.Paint.Align.CENTER
                 paint.typeface = android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.BOLD)
@@ -1197,10 +1190,12 @@ private class DashboardDial(context: android.content.Context, private val unit: 
         val nx = cx + kotlin.math.cos(needleAngle).toFloat()*radius*.57f
         val ny = cy + kotlin.math.sin(needleAngle).toFloat()*radius*.57f
         paint.style = android.graphics.Paint.Style.STROKE
-        paint.strokeWidth = 3f*density
-        paint.strokeCap = android.graphics.Paint.Cap.ROUND
-        paint.color = Color.argb(dialAlpha,255,255,255)
-        canvas.drawLine(cx,cy,nx,ny,paint)
+        if (needleStyle != 2) {
+            paint.strokeWidth = (if (needleStyle == 1) 5f else 2.5f)*density
+            paint.strokeCap = android.graphics.Paint.Cap.ROUND
+            paint.color = Color.argb(dialAlpha,255,255,255)
+            canvas.drawLine(cx,cy,nx,ny,paint)
+        }
         paint.style = android.graphics.Paint.Style.FILL
         paint.color = Color.argb(dialAlpha,Color.red(dialColor),Color.green(dialColor),Color.blue(dialColor))
         canvas.drawCircle(cx,cy,6f*density,paint)
