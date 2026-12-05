@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
@@ -60,6 +61,7 @@ class MainActivity : Activity(), LocationListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         window.decorView.systemUiVisibility =
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
@@ -74,32 +76,36 @@ class MainActivity : Activity(), LocationListener {
     private fun panel() = Color.rgb(20, 32, 47)
 
     private fun buildDashboard() {
-        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(8), dp(16), dp(10))
+            setPadding(dp(10), dp(5), dp(10), dp(6))
             setBackgroundColor(Color.rgb(7, 13, 22))
         }
 
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         header.addView(TextView(this).apply {
             text = "BASIL AUTO"
-            textSize = 22f
+            textSize = 20f
             setTextColor(gold())
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        }, LinearLayout.LayoutParams(0, dp(38), 1f))
         clockText = TextView(this).apply {
-            textSize = 16f
+            textSize = 15f
             setTextColor(Color.WHITE)
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
         }
         header.addView(clockText)
-        root.addView(header)
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(40)))
+
+        val mainRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
 
         val speedPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setPadding(dp(8), dp(5), dp(8), dp(5))
             background = rounded(panel(), 18)
         }
         speedPanel.addView(TextView(this).apply {
@@ -109,7 +115,7 @@ class MainActivity : Activity(), LocationListener {
         })
         speedText = TextView(this).apply {
             text = "--"
-            textSize = if (landscape) 58f else 54f
+            textSize = 62f
             setTextColor(gold())
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
         }
@@ -121,31 +127,22 @@ class MainActivity : Activity(), LocationListener {
         })
         gpsText = TextView(this).apply {
             text = "بانتظار إشارة GPS"
-            textSize = 11f
+            textSize = 10f
             setTextColor(Color.LTGRAY)
         }
         speedPanel.addView(gpsText)
-        root.addView(speedPanel, LinearLayout.LayoutParams(-1, if (landscape) dp(135) else dp(142)).apply {
-            bottomMargin = dp(8)
+        mainRow.addView(speedPanel, LinearLayout.LayoutParams(0, -1, 0.9f).apply {
+            marginEnd = dp(8)
         })
 
-        val actions = LinearLayout(this).apply { gravity = Gravity.CENTER }
-        actions.addView(actionButton("خرائط Google") {
-            launchOrWeb("com.google.android.apps.maps", "https://maps.google.com")
-        }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(5) })
-        actions.addView(actionButton("YouTube") {
-            launchOrWeb("com.google.android.youtube", "https://www.youtube.com")
-        }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(5) })
-        actions.addView(actionButton("اختيار الشاشة الرئيسية") {
-            try { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
-            catch (_: Exception) { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)) }
-        }, LinearLayout.LayoutParams(0, dp(46), 1f))
-        root.addView(actions, LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(8) })
-
+        val infoColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
         val dhikrPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(10), dp(7), dp(10), dp(7))
+            setPadding(dp(8), dp(5), dp(8), dp(5))
             background = rounded(Color.rgb(26, 38, 48), 14)
         }
         dhikrPanel.addView(TextView(this).apply {
@@ -158,26 +155,44 @@ class MainActivity : Activity(), LocationListener {
             textSize = 14f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
+            maxLines = 2
         }
         dhikrPanel.addView(dhikrText)
-        root.addView(dhikrPanel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        infoColumn.addView(dhikrPanel, LinearLayout.LayoutParams(-1, 0, 1f).apply {
+            bottomMargin = dp(7)
+        })
 
-        val favHeader = sectionHeader("تطبيقاتي المفضلة", "اضغط مطولاً على أي تطبيق لإضافته أو إزالته")
-        root.addView(favHeader)
-        favoriteRow = LinearLayout(this).apply {
+        val actions = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        actions.addView(actionButton("الخرائط") {
+            launchOrWeb("com.google.android.apps.maps", "https://maps.google.com")
+        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(5) })
+        actions.addView(actionButton("YouTube") {
+            launchOrWeb("com.google.android.youtube", "https://www.youtube.com")
+        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(5) })
+        actions.addView(actionButton("التطبيقات") {
+            showAllApps()
+        }, LinearLayout.LayoutParams(0, dp(44), 1f))
+        infoColumn.addView(actions, LinearLayout.LayoutParams(-1, dp(48)))
+        mainRow.addView(infoColumn, LinearLayout.LayoutParams(0, -1, 1.1f))
+        root.addView(mainRow, LinearLayout.LayoutParams(-1, 0, 1f).apply {
+            bottomMargin = dp(7)
+        })
+
+        val appTitle = TextView(this).apply {
+            text = "اختصارات التطبيقات"
+            textSize = 12f
+            setTextColor(gold())
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(4), 0, dp(7))
         }
-        root.addView(favoriteRow, LinearLayout.LayoutParams(-1, dp(76)))
-
-        root.addView(sectionHeader("كل التطبيقات", "اضغط لفتح التطبيق • اضغط مطولاً لإضافته للمفضلة"))
-        val scroll = ScrollView(this).apply { isFillViewport = false }
-        appGrid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        scroll.addView(appGrid)
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(appTitle, LinearLayout.LayoutParams(-1, dp(20)))
+        appGrid = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        root.addView(appGrid, LinearLayout.LayoutParams(-1, dp(68)))
 
         setContentView(root)
-        refreshAppLists(if (landscape) 5 else 3)
+        refreshAppLists(6)
     }
 
     private fun sectionHeader(title: String, subtitle: String): LinearLayout =
@@ -198,57 +213,40 @@ class MainActivity : Activity(), LocationListener {
         }
 
     private fun refreshAppLists(columns: Int) {
-        if (!::appGrid.isInitialized || !::favoriteRow.isInitialized) return
-        val apps = try {
-            val intent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
-            packageManager.queryIntentActivities(intent, 0)
-                .filter { it.activityInfo.packageName != packageName }
-                .distinctBy { it.activityInfo.packageName }
-                .sortedBy { it.loadLabel(packageManager).toString().lowercase(Locale.getDefault()) }
-        } catch (_: Exception) { emptyList() }
-
-        val saved = prefs.getStringSet("favorites", emptySet())?.toMutableSet() ?: mutableSetOf()
-        favoriteRow.removeAllViews()
-        val favoriteApps = apps.filter { saved.contains(it.activityInfo.packageName) }.take(8)
-        if (favoriteApps.isEmpty()) {
-            favoriteRow.addView(TextView(this).apply {
-                text = "أضف تطبيقاتك بالضغط المطوّل عليها من القائمة"
-                textSize = 12f
-                setTextColor(Color.LTGRAY)
-            })
-        } else favoriteApps.forEach { info ->
-            favoriteRow.addView(appTile(info.loadLabel(packageManager).toString(), info.loadIcon(packageManager), true) {
-                openApp(info.activityInfo.packageName)
-            }, LinearLayout.LayoutParams(0, dp(70), 1f))
-        }
-
+        if (!::appGrid.isInitialized) return
+        val apps = installedApps()
         appGrid.removeAllViews()
-        apps.chunked(columns).forEach { group ->
-            val line = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-            group.forEach { info ->
-                val pkg = info.activityInfo.packageName
-                val label = info.loadLabel(packageManager).toString()
-                val tile = appTile(label, info.loadIcon(packageManager), saved.contains(pkg)) {
-                    openApp(pkg)
-                }
-                tile.setOnLongClickListener {
-                    val current = prefs.getStringSet("favorites", emptySet())?.toMutableSet() ?: mutableSetOf()
-                    if (current.contains(pkg)) {
-                        current.remove(pkg)
-                        Toast.makeText(this, "تمت إزالة $label من المفضلة", Toast.LENGTH_SHORT).show()
-                    } else {
-                        current.add(pkg)
-                        Toast.makeText(this, "تمت إضافة $label للمفضلة", Toast.LENGTH_SHORT).show()
-                    }
-                    prefs.edit().putStringSet("favorites", current).apply()
-                    refreshAppLists(columns)
-                    true
-                }
-                line.addView(tile, LinearLayout.LayoutParams(0, dp(88), 1f))
+        apps.take(columns).forEach { info ->
+            val tile = appTile(info.loadLabel(packageManager).toString(), info.loadIcon(packageManager), false) {
+                openApp(info.activityInfo.packageName)
             }
-            repeat(columns - group.size) { line.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f)) }
-            appGrid.addView(line)
+            appGrid.addView(tile, LinearLayout.LayoutParams(0, dp(66), 1f))
         }
+        if (apps.isEmpty()) {
+            appGrid.addView(TextView(this).apply {
+                text = "لم يتم العثور على تطبيقات"
+                setTextColor(Color.LTGRAY)
+                gravity = Gravity.CENTER
+            })
+        }
+    }
+
+    private fun installedApps() = try {
+        val intent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
+        packageManager.queryIntentActivities(intent, 0)
+            .filter { it.activityInfo.packageName != packageName }
+            .distinctBy { it.activityInfo.packageName }
+            .sortedBy { it.loadLabel(packageManager).toString().lowercase(Locale.getDefault()) }
+    } catch (_: Exception) { emptyList() }
+
+    private fun showAllApps() {
+        val apps = installedApps()
+        val labels = apps.map { it.loadLabel(packageManager).toString() }.toTypedArray()
+        android.app.AlertDialog.Builder(this)
+            .setTitle("كل التطبيقات")
+            .setItems(labels) { _, which -> openApp(apps[which].activityInfo.packageName) }
+            .setNegativeButton("إغلاق", null)
+            .show()
     }
 
     private fun appTile(label: String, icon: Drawable, favorite: Boolean, click: () -> Unit): LinearLayout =
