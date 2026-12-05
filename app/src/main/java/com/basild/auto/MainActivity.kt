@@ -686,7 +686,8 @@ class MainActivity : Activity(), LocationListener {
     override fun onLocationChanged(location: Location) {
         val speed = if (location.hasSpeed()) location.speed * 3.6f else 0f
         speedText.text = String.format(Locale.US, "%.0f", speed)
-        if (::gaugeOverlay.isInitialized) gaugeOverlay.setSpeed(speed)\n        if (::leftDial.isInitialized) leftDial.setSpeed(speed)
+        if (::gaugeOverlay.isInitialized) gaugeOverlay.setSpeed(speed)
+        if (::leftDial.isInitialized) leftDial.setSpeed(speed)
         gpsText.text = "دقة GPS ±${location.accuracy.toInt()} م"
     }
 
