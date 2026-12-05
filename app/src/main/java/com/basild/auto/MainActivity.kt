@@ -1225,5 +1225,29 @@ private class DashboardDial(context: android.content.Context, private val unit: 
         paint.color = Color.WHITE
         val shown = customValue ?: String.format(Locale.US, "%.0f", value)
         canvas.drawText(shown,cx,cy+radius*.30f,paint)
+
+        // Progressive vertical bars: yellow at low speed, amber then red.
+        val barCount = 32
+        val barGap = 2.4f * density
+        val totalWidth = radius * 1.18f
+        val barWidth = (totalWidth - barGap * (barCount - 1)) / barCount
+        val barBottom = cy + radius * .59f
+        val barTop = cy + radius * .47f
+        val activeBars = (fraction * barCount).toInt().coerceIn(0, barCount)
+        val levelColor = when {
+            fraction < .25f -> Color.rgb(255, 218, 55)
+            fraction < .50f -> Color.rgb(255, 166, 45)
+            fraction < .70f -> Color.rgb(255, 103, 45)
+            else -> Color.rgb(244, 55, 65)
+        }
+        paint.style = android.graphics.Paint.Style.STROKE
+        paint.strokeCap = android.graphics.Paint.Cap.ROUND
+        paint.strokeWidth = (barWidth * .72f).coerceAtLeast(2f * density)
+        val firstX = cx - totalWidth / 2f + barWidth / 2f
+        for (i in 0 until barCount) {
+            val x = firstX + i * (barWidth + barGap)
+            paint.color = if (i < activeBars) levelColor else Color.argb(48, 210, 225, 240)
+            canvas.drawLine(x, barBottom, x, barTop, paint)
+        }
     }
 }
