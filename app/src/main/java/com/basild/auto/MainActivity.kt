@@ -458,6 +458,7 @@ class MainActivity : Activity(), LocationListener {
             Toast.makeText(this, "لا توجد تطبيقات قابلة للتشغيل", Toast.LENGTH_SHORT).show()
             return
         }
+        lateinit var dialog: AlertDialog
         val grid = GridView(this).apply {
             numColumns = 4
             horizontalSpacing = dp(8)
@@ -504,7 +505,7 @@ class MainActivity : Activity(), LocationListener {
                 dialog.dismiss()
             }
         }
-        val dialog = AlertDialog.Builder(this)
+        dialog = AlertDialog.Builder(this)
             .setTitle("التطبيقات — اختر تطبيقاً")
             .setView(grid)
             .setNegativeButton("إغلاق", null)
