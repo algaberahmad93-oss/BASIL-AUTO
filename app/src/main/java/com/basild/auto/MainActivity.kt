@@ -590,123 +590,114 @@ class MainActivity : Activity(), LocationListener {
     }
 
     private fun chooseDialSettings(isSpeed: Boolean) {
-        // Modern grouped control center for the single central speedometer.
         val dial = if (isSpeed) leftDial else rightDial
         val title = if (isSpeed) "عداد السرعة GPS" else "عداد دوران المحرك RPM"
         val key = if (isSpeed) "speed_dial" else "rpm_dial"
         val prefs = getSharedPreferences("basil_dashboard", MODE_PRIVATE)
-        val colors = intArrayOf(
-            Color.rgb(45,190,255), Color.rgb(239,195,105),
-            Color.rgb(75,220,145), Color.rgb(255,85,85),
-            Color.WHITE, Color.rgb(190,130,255)
-        )
-        val colorNames = arrayOf("أزرق كهربائي", "ذهبي", "أخضر", "أحمر", "أبيض", "بنفسجي")
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(12))
-            setBackgroundColor(Color.rgb(13, 23, 39))
+        val colors = intArrayOf(Color.rgb(45,190,255), Color.rgb(239,195,105), Color.rgb(75,220,145), Color.rgb(255,85,85), Color.WHITE, Color.rgb(190,130,255))
+        val colorNames = arrayOf("أزرق", "أصفر ذهبي", "أخضر", "أحمر", "أبيض", "بنفسجي")
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            setBackgroundColor(Color.rgb(10, 19, 34))
         }
-        fun section(label: String, tint: Int) {
-            val heading = TextView(this).apply {
-                text = label
-                textSize = 13f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(tint)
-                setPadding(dp(5), dp(13), dp(5), dp(6))
-            }
-            content.addView(heading)
-        }
-        fun option(label: String, detail: String, tint: Int, action: () -> Unit) {
+        fun section(label: String, tint: Int, actionItems: List<Pair<String, () -> Unit>>) {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(13), dp(10), dp(13), dp(10))
+                gravity = Gravity.TOP
+                setPadding(dp(9), dp(10), dp(9), dp(8))
                 background = GradientDrawable().apply {
-                    setColor(Color.argb(24, 255, 255, 255))
-                    setStroke(dp(1), Color.argb(150, Color.red(tint), Color.green(tint), Color.blue(tint)))
+                    setColor(Color.rgb(19, 32, 51))
+                    setStroke(dp(2), tint)
                     cornerRadius = dp(13).toFloat()
                 }
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { action() }
             }
             card.addView(TextView(this).apply {
-                text = label
-                textSize = 15f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(Color.WHITE)
+                text = label; textSize = 14f; gravity = Gravity.CENTER
+                typeface = Typeface.DEFAULT_BOLD; setTextColor(tint)
+                setPadding(0, 0, 0, dp(8))
             })
-            card.addView(TextView(this).apply {
-                text = detail
-                textSize = 11f
-                setTextColor(Color.rgb(170, 188, 208))
-                setPadding(0, dp(3), 0, 0)
+            actionItems.forEach { item ->
+                val b = TextView(this).apply {
+                    text = item.first; textSize = 12f; gravity = Gravity.CENTER
+                    setTextColor(Color.WHITE); setPadding(dp(5), dp(10), dp(5), dp(10))
+                    background = GradientDrawable().apply {
+                        setColor(Color.argb(35, 255, 255, 255))
+                        setStroke(dp(1), Color.argb(130, Color.red(tint), Color.green(tint), Color.blue(tint)))
+                        cornerRadius = dp(9).toFloat()
+                    }
+                    isClickable = true; isFocusable = true
+                    setOnClickListener { item.second() }
+                }
+                card.addView(b, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+            }
+            root.addView(card, LinearLayout.LayoutParams(0, -1, 1f).apply {
+                setMargins(dp(4), 0, dp(4), 0)
             })
-            content.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = dp(7)
-            })
         }
-        section("① التصميم والشكل", Color.rgb(60, 190, 255))
-        option("نمط العداد", "رياضي دائري • كلاسيكي • قوس مضيء", Color.rgb(60,190,255)) {
-            val names = arrayOf("رياضي دائري", "كلاسيكي بتدريجات", "قوس مضيء متدرج")
-            AlertDialog.Builder(this).setTitle("تصميم العداد")
-                .setSingleChoiceItems(names, prefs.getInt("${key}_style", 0).coerceIn(0,2)) { d, which ->
-                    dial.setStyle(which); prefs.edit().putInt("${key}_style", which).apply(); d.dismiss()
-                }.setNegativeButton("رجوع", null).show()
+        fun choices(titleText: String, values: Array<String>, selected: Int, onPick: (Int) -> Unit) {
+            AlertDialog.Builder(this).setTitle(titleText).setSingleChoiceItems(values, selected) { d, which ->
+                onPick(which); d.dismiss()
+            }.setNegativeButton("إغلاق", null).show()
         }
-        section("② الألوان والإضاءة", Color.rgb(190,130,255))
-        option("لون العداد", "6 ألوان عصرية قابلة للتبديل", Color.rgb(190,130,255)) {
-            AlertDialog.Builder(this).setTitle("لون الإضاءة")
-                .setSingleChoiceItems(colorNames, prefs.getInt("${key}_color", 0).coerceIn(colors.indices)) { d, which ->
-                    dial.setDialColor(colors[which]); prefs.edit().putInt("${key}_color", which).apply(); d.dismiss()
-                }.setNegativeButton("رجوع", null).show()
+        section("① الشكل", Color.rgb(64,190,255), listOf(
+            "نمط العداد" to {
+                choices("نمط العداد", arrayOf("رياضي دائري", "كلاسيكي", "قوس مضيء"), prefs.getInt("${key}_style",0).coerceIn(0,2)) {
+                    dial.setStyle(it); prefs.edit().putInt("${key}_style",it).apply()
+                }
+            },
+            "حجم العداد" to {
+                choices("الحجم", arrayOf("صغير","متوسط","كبير"), prefs.getInt("${key}_size",1).coerceIn(0,2)) {
+                    dial.setDialScale(when(it){0->.80f;2->1.12f;else->1f}); prefs.edit().putInt("${key}_size",it).apply()
+                }
+            }
+        ))
+        section("② الألوان", Color.rgb(255,205,70), listOf(
+            "لون الإضاءة" to {
+                choices("لون العداد",colorNames,prefs.getInt("${key}_color",0).coerceIn(colors.indices)) {
+                    dial.setDialColor(colors[it]); prefs.edit().putInt("${key}_color",it).apply()
+                }
+            },
+            "الشفافية" to {
+                choices("الشفافية",arrayOf("شفاف","متوسط","واضح"),prefs.getInt("${key}_alpha",2).coerceIn(0,2)) {
+                    dial.setDialAlpha(intArrayOf(90,166,255)[it]); prefs.edit().putInt("${key}_alpha",it).apply()
+                }
+            }
+        ))
+        section("③ القراءة", Color.rgb(80,220,155), listOf(
+            "الأرقام والتدريج" to {
+                val checked = booleanArrayOf(prefs.getBoolean("${key}_labels",true),prefs.getBoolean("${key}_ticks",true))
+                AlertDialog.Builder(this).setTitle("تفاصيل القراءة")
+                    .setMultiChoiceItems(arrayOf("إظهار الأرقام","إظهار علامات القياس"),checked) { _,which,on ->
+                        if(which==0){dial.setShowLabels(on);prefs.edit().putBoolean("${key}_labels",on).apply()}
+                        else {dial.setShowTicks(on);prefs.edit().putBoolean("${key}_ticks",on).apply()}
+                    }.setPositiveButton("حفظ",null).show()
+            },
+            "شكل الإبرة" to {
+                choices("شكل الإبرة",arrayOf("رفيعة","عريضة","بدون إبرة"),prefs.getInt("${key}_needle",0).coerceIn(0,2)) {
+                    dial.setNeedleStyle(it);prefs.edit().putInt("${key}_needle",it).apply()
+                }
+            }
+        ))
+        section("④ الضبط", Color.rgb(195,135,255), listOf(
+            "إعادة الافتراضي" to {
+                AlertDialog.Builder(this).setTitle("إعادة ضبط العداد")
+                    .setMessage("إرجاع إعدادات هذا العداد للوضع الأصلي؟")
+                    .setPositiveButton("إعادة الضبط") { _,_ ->
+                        dial.resetDial()
+                        prefs.edit().remove("${key}_style").remove("${key}_color").remove("${key}_size")
+                            .remove("${key}_alpha").remove("${key}_labels").remove("${key}_ticks").remove("${key}_needle").apply()
+                    }.setNegativeButton("إلغاء",null).show()
+            }
+        ))
+        val scroll = HorizontalScrollView(this).apply {
+            isFillViewport = true
+            addView(root, ViewGroup.LayoutParams(dp(920), dp(280)))
         }
-        option("حجم العداد", "صغير • متوسط • كبير", Color.rgb(190,130,255)) {
-            AlertDialog.Builder(this).setTitle("حجم العداد")
-                .setSingleChoiceItems(arrayOf("صغير", "متوسط", "كبير"), prefs.getInt("${key}_size", 1).coerceIn(0,2)) { d, which ->
-                    dial.setDialScale(when(which) { 0 -> .80f; 2 -> 1.12f; else -> 1f })
-                    prefs.edit().putInt("${key}_size", which).apply(); d.dismiss()
-                }.setNegativeButton("رجوع", null).show()
-        }
-        option("شفافية العداد", "شفاف • متوسط • واضح", Color.rgb(190,130,255)) {
-            AlertDialog.Builder(this).setTitle("شفافية العداد")
-                .setSingleChoiceItems(arrayOf("شفاف 35%", "متوسط 65%", "واضح 100%"), prefs.getInt("${key}_alpha", 2).coerceIn(0,2)) { d, which ->
-                    dial.setDialAlpha(intArrayOf(90,166,255)[which])
-                    prefs.edit().putInt("${key}_alpha", which).apply(); d.dismiss()
-                }.setNegativeButton("رجوع", null).show()
-        }
-        section("③ تفاصيل القراءة", Color.rgb(75,220,145))
-        option("الأرقام والتدريجات", "إظهار أو إخفاء الأرقام وعلامات القياس", Color.rgb(75,220,145)) {
-            val checked = booleanArrayOf(prefs.getBoolean("${key}_labels", true), prefs.getBoolean("${key}_ticks", true))
-            AlertDialog.Builder(this).setTitle("الأرقام والتدريجات")
-                .setMultiChoiceItems(arrayOf("إظهار أرقام التدريج", "إظهار علامات التدريج"), checked) { _, which, enabled ->
-                    if (which == 0) { dial.setShowLabels(enabled); prefs.edit().putBoolean("${key}_labels", enabled).apply() }
-                    else { dial.setShowTicks(enabled); prefs.edit().putBoolean("${key}_ticks", enabled).apply() }
-                }.setPositiveButton("حفظ", null).show()
-        }
-        option("شكل الإبرة", "رفيعة • عريضة • بدون إبرة", Color.rgb(75,220,145)) {
-            AlertDialog.Builder(this).setTitle("شكل الإبرة")
-                .setSingleChoiceItems(arrayOf("رفيعة", "عريضة", "إخفاء الإبرة"), prefs.getInt("${key}_needle", 0).coerceIn(0,2)) { d, which ->
-                    dial.setNeedleStyle(which); prefs.edit().putInt("${key}_needle", which).apply(); d.dismiss()
-                }.setNegativeButton("رجوع", null).show()
-        }
-        section("④ إعدادات العداد", Color.rgb(239,195,105))
-        option("استعادة الإعدادات الأصلية", "إرجاع الشكل واللون والحجم للوضع الافتراضي", Color.rgb(239,195,105)) {
-            AlertDialog.Builder(this).setTitle("إعادة ضبط العداد")
-                .setMessage("هل تريد إعادة جميع إعدادات هذا العداد إلى الوضع الأصلي؟")
-                .setPositiveButton("إعادة الضبط") { _, _ ->
-                    dial.resetDial()
-                    prefs.edit().remove("${key}_style").remove("${key}_color")
-                        .remove("${key}_size").remove("${key}_alpha")
-                        .remove("${key}_labels").remove("${key}_ticks")
-                        .remove("${key}_needle").apply()
-                }.setNegativeButton("إلغاء", null).show()
-        }
-        val scroll = ScrollView(this).apply { isFillViewport = true; addView(content) }
-        AlertDialog.Builder(this).setTitle("لوحة العدادات العامة • $title")
-            .setView(scroll)
-            .setNegativeButton("إغلاق", null)
-            .show()
+        AlertDialog.Builder(this).setTitle("لوحة العدادات • $title")
+            .setView(scroll).setNegativeButton("إغلاق",null).show()
     }
+
     private fun chooseSpeedLimit() {
         val field = EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
