@@ -248,7 +248,8 @@ class MainActivity : Activity(), LocationListener {
         main.addView(leftDial, LinearLayout.LayoutParams(0, dp(218), 1.12f))
 
         val center = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL            gravity = Gravity.CENTER
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.argb(75, 12, 24, 42), Color.argb(35, 2, 8, 18))).apply {
                 setStroke(dp(1), Color.argb(145, 218, 170, 87))
@@ -508,10 +509,11 @@ class MainActivity : Activity(), LocationListener {
             var socket: android.bluetooth.BluetoothSocket? = null
             try {
                 val uuid = java.util.UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
-                socket = device.createRfcommSocketToServiceRecord(uuid)                socket.connect()
-                obdSocket = socket
+                val connectedSocket = device.createRfcommSocketToServiceRecord(uuid)
+                socket = connectedSocket
+                connectedSocket.connect()
+                obdSocket = connectedSocket
                 obdRunning = true
-                val connectedSocket = socket
                 val stream = connectedSocket.inputStream
                 val output = connectedSocket.outputStream
                 fun command(value: String): String {
@@ -1208,3 +1210,9 @@ private class DashboardDial(context: android.content.Context, private val unit: 
         paint.textSize = 12f*density
         paint.color = Color.argb(dialAlpha,245,210,145)
         canvas.drawText(unit,cx,cy-radius*.28f,paint)
+        paint.textSize = 25f*density
+        paint.color = Color.WHITE
+        val shown = customValue ?: String.format(Locale.US, "%.0f", value)
+        canvas.drawText(shown,cx,cy+radius*.30f,paint)
+    }
+}
