@@ -24,6 +24,28 @@ class PremiumSpeedGauge(context: Context, private var style: Int, private val ac
         super.onDraw(canvas)
         val w = width.toFloat(); val h = height.toFloat()
         if (w <= 0f || h <= 0f || style == 0) return
+        if (style == 2 || style == 3) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeCap = Paint.Cap.ROUND
+            paint.strokeWidth = 7f * density
+            paint.color = Color.argb(65,255,255,255)
+            if (style == 2) {
+                val y = h * .82f
+                val left = w * .28f
+                val right = w * .72f
+                canvas.drawLine(left,y,right,y,paint)
+                paint.color = zones[(speed/60f).toInt().coerceIn(0,3)]
+                canvas.drawLine(left,y,left+(right-left)*(speed/240f).coerceIn(0f,1f),y,paint)
+            } else {
+                val x = w * .78f
+                val top = h * .30f
+                val bottom = h * .78f
+                canvas.drawLine(x,bottom,x,top,paint)
+                paint.color = zones[(speed/60f).toInt().coerceIn(0,3)]
+                canvas.drawLine(x,bottom,x,bottom-(bottom-top)*(speed/240f).coerceIn(0f,1f),paint)
+            }
+            return
+        }
         val cx = w / 2f
         val cy = h * .72f
         val radius = min(h * .48f, w * .31f)
