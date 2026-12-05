@@ -1,0 +1,98 @@
+name: Build CarCockpit APK
+on:
+  push:
+    paths:
+      - '.github/workflows/carcockpit.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unpack CarCockpit project
+        run: unzip -q CarCockpit-project.zip -d proj
+
+      - name: Replace preset backgrounds with asphalt road 4K images
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+
+          p = Path("proj/app/src/main/assets/index.html")
+          s = p.read_text(encoding="utf-8")
+          lines = s.splitlines()
+          bg = [
+            ["طريق أسفلتي وسط الغابة", 'url("https://images.wallpaperscraft.ru/image/single/doroga_les_gora_191763_3840x2400.jpg") center/cover no-repeat'],
+            ["طريق أسفلتي جبلي", 'url("https://images.unsplash.com/photo-1564032236772-dfc27a12feda?auto=format&fit=crop&w=3840&h=2160&q=90") center/cover no-repeat'],
+            ["طريق أسفلتي مبلل", 'url("https://images.unsplash.com/photo-1626043244709-9114068c66cb?auto=format&fit=crop&w=3840&h=2160&q=90") center/cover no-repeat'],
+            ["طريق أسفلتي شتوي", 'url("https://images.unsplash.com/photo-1530153334789-56b253b2c18a?auto=format&fit=crop&w=3840&h=2160&q=90") center/cover no-repeat'],
+            ["طريق أسفلتي بين الجبال", 'url("https://images.pexels.com/photos/7332777/pexels-photo-7332777.jpeg?auto=compress&cs=tinysrgb&w=3840") center/cover no-repeat'],
+          ]
+          replacement = "var BG=" + json.dumps(bg, ensure_ascii=False, separators=(",", ":")) + ";"
+          hits = [i for i, line in enumerate(lines) if line.startswith("var BG=")]
+          if len(hits) != 1:
+              raise SystemExit(f"Expected exactly one BG array, found {len(hits)}")
+          lines[hits[0]] = replacement
+          s = "\n".join(lines) + "\n"
+          s = s.replace("<b>الخلفية</b>", "<b>خلفيات طرق أسفلتية 4K</b>", 1)
+          s = s.replace("صور طرق مجانية الاستخدام (نزّل الصورة ثم اخترها):", "خلفيات طرق أسفلتية عالية الدقة؛ اختر صورة أسفلت من جهازك إن رغبت:")
+          p.write_text(s, encoding="utf-8")
+          print("Patched 5 asphalt-only preset backgrounds.")
+          PY
+
+      - name: Verify background patch
+        run: |
+          grep -o 'طريق أسفلتي[^"]*' proj/app/src/main/assets/index.html | head -5
+          test "$(grep -o 'طريق أسفلتي' proj/app/src/main/assets/index.html | wc -l)" -ge 5
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build CarCockpit APK
+        run: gradle -p proj assembleDebug --no-daemon
+
+      - name: Prepare APK and updated project ZIP
+        run: |
+          cp proj/app/build/outputs/apk/debug/app-debug.apk CarCockpit.apk
+          rm -f CarCockpit-project.zip
+          (cd proj && zip -qr ../CarCockpit-project.zip .)
+          test -s CarCockpit.apk
+          test -s CarCockpit-project.zip
+
+      - name: Commit updated CarCockpit-project.zip to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CarCockpit-project.zip
+          git commit -m "Update CarCockpit with asphalt-only 4K road backgrounds" || echo "No archive changes"
+          git push
+
+      - name: Upload CarCockpit APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarCockpit-APK
+          path: CarCockpit.apk
+          if-no-files-found: error
+
+      - name: Publish APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk
+          files: CarCockpit.apk
+          overwrite_files: true
+          token: ${{ secrets.GITHUB_TOKEN }}
