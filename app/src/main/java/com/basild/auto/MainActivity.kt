@@ -1171,7 +1171,7 @@ private class DashboardDial(context: android.content.Context, private val unit: 
             val y2 = cy + kotlin.math.sin(angle).toFloat()*outer
             paint.style = android.graphics.Paint.Style.STROKE
             paint.strokeWidth = (if(major) 2.4f else 1.2f)*density
-            paint.color = Color.argb((if(i%4==0) 235 else 115)*dialAlpha/255,235,239,245)
+            paint.color = Color.argb((if(major) 235 else 115)*dialAlpha/255,235,239,245)
             canvas.drawLine(x1,y1,x2,y2,paint)
             if(showLabels && major) {
                 paint.style = android.graphics.Paint.Style.FILL
@@ -1181,7 +1181,7 @@ private class DashboardDial(context: android.content.Context, private val unit: 
                 paint.color = Color.argb(220*dialAlpha/255,245,245,245)
                 val labelX = cx + kotlin.math.cos(angle).toFloat()*radius*.66f
                 val labelY = cy + kotlin.math.sin(angle).toFloat()*radius*.66f + 3f*density
-                canvas.drawText((maxValue*i/24).toString(),labelX,labelY,paint)
+                canvas.drawText((maxValue*i/divisions).toString(),labelX,labelY,paint)
             }
         }
 
