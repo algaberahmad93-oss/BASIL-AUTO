@@ -2,7 +2,7 @@ name: Build DriveLauncher APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, drive-launcher-dev ]
   workflow_dispatch:
 
 permissions:
