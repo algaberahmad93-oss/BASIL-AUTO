@@ -37,6 +37,7 @@ class MainActivity : Activity(), LocationListener {
     private lateinit var appGrid: LinearLayout
     private lateinit var rootFrame: FrameLayout
     private lateinit var dashboard: LinearLayout
+    private lateinit var roadMotionView: RoadMotionView
     private var youtubeWebView: WebView? = null
     private var youtubeLayer: FrameLayout? = null
     private var youtubeOpen = false
@@ -166,6 +167,8 @@ class MainActivity : Activity(), LocationListener {
             gravity = Gravity.CENTER
         }
         centerStack.addView(gpsText)
+        roadMotionView = RoadMotionView(this)
+        middle.addView(roadMotionView, FrameLayout.LayoutParams(-1, -1))
         middle.addView(centerStack, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
 
         val dhikrSide = TextView(this).apply {
@@ -441,6 +444,7 @@ class MainActivity : Activity(), LocationListener {
     override fun onLocationChanged(location: Location) {
         val speed = if (location.hasSpeed()) location.speed * 3.6f else 0f
         speedText.text = String.format(Locale.US, "%.0f", speed)
+        roadMotionView.setSpeedKmh(speed)
         gpsText.text = "دقة GPS ±${location.accuracy.toInt()} م"
     }
 
@@ -459,5 +463,83 @@ class MainActivity : Activity(), LocationListener {
         youtubeWebView?.apply { stopLoading(); loadUrl("about:blank"); destroy() }
         youtubeWebView = null
         super.onDestroy()
+    }
+}
+
+/**
+ * Animated perspective lane markings. Motion is driven only by GPS speed.
+ * The road/background image stays still; white dashed markings scroll toward
+ * the bottom of the display to create a restrained forward-driving illusion.
+ */
+private class RoadMotionView(context: android.content.Context) : View(context) {
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        style = android.graphics.Paint.Style.FILL
+        alpha = 220
+    }
+    private var speedKmh = 0f
+    private var phase = 0f
+    private var lastFrameNs = 0L
+
+    fun setSpeedKmh(value: Float) {
+        speedKmh = value.coerceIn(0f, 260f)
+        if (speedKmh <= 0.5f) {
+            lastFrameNs = 0L
+            invalidate()
+        } else {
+            postInvalidateOnAnimation()
+        }
+    }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+
+        val now = System.nanoTime()
+        if (lastFrameNs != 0L && speedKmh > 0.5f) {
+            val dt = ((now - lastFrameNs) / 1_000_000_000f).coerceIn(0f, 0.05f)
+            phase = (phase + dt * (0.18f + speedKmh / 42f)) % 1f
+        }
+        lastFrameNs = now
+
+        // Perspective dashed centre line: narrow at the horizon, wider near the viewer.
+        val horizonY = h * 0.48f
+        val bottomY = h * 0.99f
+        val centerX = w * 0.5f
+        val maxDashCount = 5
+        for (i in 0 until maxDashCount) {
+            val p = (i / maxDashCount.toFloat() + phase) % 1f
+            val perspective = p * p
+            val y = horizonY + (bottomY - horizonY) * perspective
+            val dashH = h * (0.012f + 0.050f * perspective)
+            val dashW = w * (0.0025f + 0.0065f * perspective)
+            val alpha = (90 + 150 * perspective).toInt().coerceIn(90, 235)
+            paint.alpha = alpha
+            canvas.drawRoundRect(
+                centerX - dashW / 2f, y - dashH / 2f,
+                centerX + dashW / 2f, y + dashH / 2f,
+                dashW, dashW, paint
+            )
+        }
+
+        // Subtle road-edge perspective guides, matching the road direction.
+        paint.alpha = 105
+        paint.strokeWidth = (w * 0.0022f).coerceAtLeast(1f)
+        paint.style = android.graphics.Paint.Style.STROKE
+        val left = android.graphics.Path().apply {
+            moveTo(centerX - w * 0.035f, horizonY)
+            lineTo(w * 0.08f, bottomY)
+        }
+        val right = android.graphics.Path().apply {
+            moveTo(centerX + w * 0.035f, horizonY)
+            lineTo(w * 0.92f, bottomY)
+        }
+        canvas.drawPath(left, paint)
+        canvas.drawPath(right, paint)
+        paint.style = android.graphics.Paint.Style.FILL
+
+        if (speedKmh > 0.5f) postInvalidateOnAnimation()
     }
 }
