@@ -71,13 +71,15 @@ jobs:
       - name: Build CarCockpit APK
         run: gradle -p proj assembleDebug --no-daemon
 
-      - name: Prepare APK and updated project ZIP
+      - name: Prepare APK and clean source project ZIP
         run: |
           cp proj/app/build/outputs/apk/debug/app-debug.apk CarCockpit.apk
+          rm -rf proj/.gradle proj/app/build proj/build
           rm -f CarCockpit-project.zip
-          (cd proj && zip -qr ../CarCockpit-project.zip .)
+          (cd proj && zip -qr ../CarCockpit-project.zip . -x '.gradle/*' '*/.gradle/*' '*/build/*' 'build/*' 'local.properties' '*/local.properties')
           test -s CarCockpit.apk
           test -s CarCockpit-project.zip
+          unzip -l CarCockpit-project.zip | grep -E 'app/src/main/assets/index.html|app/build.gradle|settings.gradle'
 
       - name: Commit updated CarCockpit-project.zip to main
         run: |
@@ -87,17 +89,21 @@ jobs:
           git commit -m "Update CarCockpit with asphalt-only 4K road backgrounds" || echo "No archive changes"
           git push
 
-      - name: Upload CarCockpit APK
+      - name: Upload CarCockpit APK and updated project ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: CarCockpit-APK
-          path: CarCockpit.apk
+          name: CarCockpit-APK-and-Project
+          path: |
+            CarCockpit.apk
+            CarCockpit-project.zip
           if-no-files-found: error
 
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk
-          files: CarCockpit.apk
+          files: |
+            CarCockpit.apk
+            CarCockpit-project.zip
           overwrite_files: true
           token: ${{ secrets.GITHUB_TOKEN }}
