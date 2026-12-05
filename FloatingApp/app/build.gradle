@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.example.floatingapp'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.example.floatingapp'
+        minSdk 28
+        targetSdk 28
+        versionCode 1
+        versionName '0.1-test'
+    }
+}
