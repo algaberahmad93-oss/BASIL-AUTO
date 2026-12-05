@@ -32,9 +32,7 @@ class MainActivity : Activity(), LocationListener {
     private lateinit var clockText: TextView
     private lateinit var dhikrText: TextView
     private lateinit var appGrid: LinearLayout
-    private lateinit var favoriteRow: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
-    private val prefs by lazy { getSharedPreferences("basil_auto", MODE_PRIVATE) }
     private var dhikrIndex = 0
 
     private val adhkar = listOf(
@@ -217,7 +215,7 @@ class MainActivity : Activity(), LocationListener {
         val apps = installedApps()
         appGrid.removeAllViews()
         apps.take(columns).forEach { info ->
-            val tile = appTile(info.loadLabel(packageManager).toString(), info.loadIcon(packageManager), false) {
+            val tile = appTile(info.loadLabel(packageManager).toString(), info.loadIcon(packageManager)) {
                 openApp(info.activityInfo.packageName)
             }
             appGrid.addView(tile, LinearLayout.LayoutParams(0, dp(66), 1f))
@@ -249,7 +247,7 @@ class MainActivity : Activity(), LocationListener {
             .show()
     }
 
-    private fun appTile(label: String, icon: Drawable, favorite: Boolean, click: () -> Unit): LinearLayout =
+    private fun appTile(label: String, icon: Drawable, click: () -> Unit): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -260,7 +258,7 @@ class MainActivity : Activity(), LocationListener {
             }
             addView(image, LinearLayout.LayoutParams(dp(36), dp(36)))
             addView(TextView(this@MainActivity).apply {
-                text = if (favorite) "★ $label" else label
+                text = label
                 textSize = 10f
                 setTextColor(Color.WHITE)
                 gravity = Gravity.CENTER
