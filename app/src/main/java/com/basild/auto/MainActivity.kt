@@ -32,6 +32,7 @@ class MainActivity : Activity(), LocationListener {
     private lateinit var speedText: TextView
     private lateinit var speedUnit: TextView
     private lateinit var gpsText: TextView
+    private lateinit var gaugeOverlay: SpeedGaugeOverlay
     private lateinit var clockText: TextView
     private lateinit var dhikrText: TextView
     private lateinit var appGrid: LinearLayout
@@ -166,6 +167,8 @@ class MainActivity : Activity(), LocationListener {
             gravity = Gravity.CENTER
         }
         centerStack.addView(gpsText)
+        gaugeOverlay = SpeedGaugeOverlay(this, speedStyle, accent())
+        middle.addView(gaugeOverlay, FrameLayout.LayoutParams(-1, -1))
         middle.addView(centerStack, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
 
         val dhikrSide = TextView(this).apply {
@@ -288,12 +291,13 @@ class MainActivity : Activity(), LocationListener {
     }
 
     private fun chooseSpeedStyle() {
-        val names = arrayOf("رقمي شفاف", "حلقة دائرية", "شريط أفقي", "عداد طولي")
+        val names = arrayOf("رقمي شفاف", "قوس دائري", "شريط أفقي", "مؤشر طولي")
         AlertDialog.Builder(this)
             .setTitle("شكل عداد السرعة")
             .setSingleChoiceItems(names, speedStyle) { dialog, which ->
                 speedStyle = which
                 speedText.textSize = when (which) { 1 -> 82f; 2 -> 68f; 3 -> 76f; else -> 108f }
+                gaugeOverlay.setStyle(which)
                 speedText.background = when (which) {
                     1 -> GradientDrawable().apply {
                         shape = GradientDrawable.OVAL
@@ -315,6 +319,7 @@ class MainActivity : Activity(), LocationListener {
                     else -> null
                 }
                 speedText.setPadding(dp(18), dp(4), dp(18), dp(4))
+                gaugeOverlay.invalidate()
                 getSharedPreferences("basil_dashboard", MODE_PRIVATE).edit().putInt("speed_style", which).apply()
                 dialog.dismiss()
             }
@@ -462,6 +467,7 @@ class MainActivity : Activity(), LocationListener {
     override fun onLocationChanged(location: Location) {
         val speed = if (location.hasSpeed()) location.speed * 3.6f else 0f
         speedText.text = String.format(Locale.US, "%.0f", speed)
+        if (::gaugeOverlay.isInitialized) gaugeOverlay.setSpeed(speed)
         gpsText.text = "دقة GPS ±${location.accuracy.toInt()} م"
     }
 
@@ -480,5 +486,64 @@ class MainActivity : Activity(), LocationListener {
         youtubeWebView?.apply { stopLoading(); loadUrl("about:blank"); destroy() }
         youtubeWebView = null
         super.onDestroy()
+    }
+}
+
+
+/** Transparent GPS speed gauge decorations; no card or opaque panel. */
+private class SpeedGaugeOverlay(
+    context: android.content.Context,
+    private var style: Int,
+    private val accentColor: Int
+) : View(context) {
+    private val track = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(75, 255, 255, 255)
+        style = android.graphics.Paint.Style.STROKE
+        strokeCap = android.graphics.Paint.Cap.ROUND
+    }
+    private val progress = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = accentColor
+        style = android.graphics.Paint.Style.STROKE
+        strokeCap = android.graphics.Paint.Cap.ROUND
+    }
+    private var speed = 0f
+
+    fun setStyle(value: Int) { style = value.coerceIn(0, 3); invalidate() }
+    fun setSpeed(value: Float) { speed = value.coerceIn(0f, 240f); invalidate() }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        super.onDraw(canvas)
+        if (style == 0) return
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+        val stroke = (resources.displayMetrics.density * 4f).coerceAtLeast(3f)
+        track.strokeWidth = stroke
+        progress.strokeWidth = stroke
+        val fraction = (speed / 180f).coerceIn(0f, 1f)
+        when (style) {
+            1 -> {
+                val cx = w / 2f
+                val cy = h / 2f
+                val radius = (h * 0.235f).coerceAtMost(w * 0.20f)
+                val oval = android.graphics.RectF(cx-radius, cy-radius, cx+radius, cy+radius)
+                canvas.drawArc(oval, 135f, 270f, false, track)
+                canvas.drawArc(oval, 135f, 270f * fraction, false, progress)
+            }
+            2 -> {
+                val left = w * 0.34f
+                val right = w * 0.66f
+                val y = h * 0.70f
+                canvas.drawLine(left, y, right, y, track)
+                canvas.drawLine(left, y, left + (right-left)*fraction, y, progress)
+            }
+            3 -> {
+                val x = w * 0.72f
+                val top = h * 0.35f
+                val bottom = h * 0.66f
+                canvas.drawLine(x, bottom, x, top, track)
+                canvas.drawLine(x, bottom, x, bottom - (bottom-top)*fraction, progress)
+            }
+        }
     }
 }
