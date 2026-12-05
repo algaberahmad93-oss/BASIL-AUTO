@@ -15,7 +15,7 @@ jobs:
       - name: Patch the existing CarCockpit archive
         run: |
           unzip -q CarCockpit-project.zip -d proj
-          sed 's/^    //' > patch.py <<'PY'
+          sed '1s/^          //' > patch.py <<'PY'
                     import re, zipfile, shutil
           from pathlib import Path
           src=Path("CarCockpit-project.zip")
