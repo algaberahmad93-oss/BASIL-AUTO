@@ -46,10 +46,10 @@ jobs:
               raise SystemExit("AndroidManifest.xml not found in standalone project")
           manifest = manifests[0]
           xml = manifest.read_text(encoding="utf-8")
-          app = re.search(r"<application\\b[^>]*>", xml, flags=re.S)
+          app = re.search(r"<application\b[^>]*>", xml, flags=re.S)
           if not app:
               raise SystemExit("application tag not found in AndroidManifest.xml")
-          tag = re.sub(r'\\s+android:(?:roundIcon|icon)="[^"]*"', "", app.group(0))
+          tag = re.sub(r'\s+android:(?:roundIcon|icon)="[^"]*"', "", app.group(0))
           tag = tag[:-1] + ' android:icon="@drawable/ic_launcher_drive" android:roundIcon="@drawable/ic_launcher_drive">'
           xml = xml[:app.start()] + tag + xml[app.end():]
           manifest.write_text(xml, encoding="utf-8")
@@ -68,8 +68,8 @@ jobs:
               else:
                   vc = f'versionCode Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "{run}")'
                   vn = f'versionName "1.0.{run}"'
-              data, n1 = re.subn(r'versionCode\\s*(?:=\\s*)?\\d+', vc, data, count=1)
-              data, n2 = re.subn(r'versionName\\s*(?:=\\s*)?["\'][^"\']*["\']', vn, data, count=1)
+              data, n1 = re.subn(r'versionCode\s*(?:=\s*)?\d+', vc, data, count=1)
+              data, n2 = re.subn(r'versionName\s*(?:=\s*)?["\'][^"\']*["\']', vn, data, count=1)
               if not n1 or not n2:
                   raise SystemExit(f"Could not safely update versionCode/versionName in {gradle}")
               gradle.write_text(data, encoding="utf-8")
