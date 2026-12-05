@@ -42,7 +42,8 @@ class MainActivity : Activity(), LocationListener {
     private var youtubeLayer: FrameLayout? = null
     private var youtubeOpen = false
     private var themeIndex = 0
-    private var speedStyle = 0
+    private var speedStyle = 1
+    private var youtubeScale = 72
     private val handler = Handler(Looper.getMainLooper())
     private var dhikrIndex = 0
 
@@ -86,7 +87,8 @@ class MainActivity : Activity(), LocationListener {
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         val prefs = getSharedPreferences("basil_dashboard", MODE_PRIVATE)
         themeIndex = prefs.getInt("theme", 0).coerceIn(themes.indices)
-        speedStyle = prefs.getInt("speed_style", 0).coerceIn(0, 2)
+        speedStyle = prefs.getInt("speed_style", 1).coerceIn(0, 3)
+        youtubeScale = prefs.getInt("youtube_scale", 72).coerceIn(40, 95)
         locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
         buildDashboard()
         handler.post(refreshTask)
@@ -364,8 +366,8 @@ class MainActivity : Activity(), LocationListener {
         layer.post {
             val w = rootFrame.width
             val h = rootFrame.height
-            val width = (w * 0.72f).toInt().coerceAtMost(dp(1100))
-            val height = (h * 0.78f).toInt().coerceAtMost(dp(650))
+            val width = (w * (youtubeScale / 100f)).toInt().coerceAtMost(dp(1400))
+            val height = (h * (youtubeScale / 100f)).toInt().coerceAtMost(dp(900))
             val params = browser.layoutParams as FrameLayout.LayoutParams
             params.width = width
             params.height = height
