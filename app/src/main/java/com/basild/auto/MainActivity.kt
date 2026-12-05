@@ -188,13 +188,13 @@ class MainActivity : Activity(), LocationListener {
                 cornerRadius = dp(22).toFloat()
             }
         }
-        val car = TextView(this).apply {
-            text = "🚘"
-            textSize = 76f
-            gravity = Gravity.CENTER
-            setShadowLayer(14f,0f,5f,Color.BLACK)
+        val car = ImageView(this).apply {
+            setImageResource(R.drawable.ic_dashboard_car)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            elevation = dp(8).toFloat()
         }
-        center.addView(car, FrameLayout.LayoutParams(-1, dp(115), Gravity.CENTER))
+        center.addView(car, FrameLayout.LayoutParams(-1, dp(118), Gravity.CENTER))
         val speedPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
