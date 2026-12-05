@@ -12,13 +12,16 @@ import android.graphics.drawable.Drawable
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.*
 import android.content.res.ColorStateList
 import java.text.SimpleDateFormat
@@ -32,6 +35,11 @@ class MainActivity : Activity(), LocationListener {
     private lateinit var clockText: TextView
     private lateinit var dhikrText: TextView
     private lateinit var appGrid: LinearLayout
+    private var youtubeWebView: WebView? = null
+    private var mapsWebView: WebView? = null
+    private lateinit var browserRow: LinearLayout
+    private lateinit var youtubeToggle: Button
+    private lateinit var mapsToggle: Button
     private val handler = Handler(Looper.getMainLooper())
     private var dhikrIndex = 0
 
@@ -156,21 +164,33 @@ class MainActivity : Activity(), LocationListener {
             maxLines = 2
         }
         dhikrPanel.addView(dhikrText)
-        infoColumn.addView(dhikrPanel, LinearLayout.LayoutParams(-1, 0, 1f).apply {
-            bottomMargin = dp(7)
+        infoColumn.addView(dhikrPanel, LinearLayout.LayoutParams(-1, dp(58)).apply {
+            bottomMargin = dp(5)
         })
 
         val actions = LinearLayout(this).apply { gravity = Gravity.CENTER }
-        actions.addView(actionButton("الخرائط") {
-            launchOrWeb("com.google.android.apps.maps", "https://maps.google.com")
-        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(5) })
-        actions.addView(actionButton("YouTube") {
-            launchOrWeb("com.google.android.youtube", "https://www.youtube.com")
-        }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(5) })
+        mapsToggle = actionButton("إخفاء الخريطة") { toggleEmbeddedPanel(false) }
+        youtubeToggle = actionButton("إخفاء YouTube") { toggleEmbeddedPanel(true) }
+        actions.addView(mapsToggle, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(5) })
+        actions.addView(youtubeToggle, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(5) })
         actions.addView(actionButton("التطبيقات") {
             showAllApps()
-        }, LinearLayout.LayoutParams(0, dp(44), 1f))
-        infoColumn.addView(actions, LinearLayout.LayoutParams(-1, dp(48)))
+        }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        infoColumn.addView(actions, LinearLayout.LayoutParams(-1, dp(46)).apply {
+            bottomMargin = dp(5)
+        })
+
+        browserRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        mapsWebView = createEmbeddedBrowser("https://maps.google.com/maps?output=embed")
+        youtubeWebView = createEmbeddedBrowser("https://m.youtube.com")
+        browserRow.addView(mapsWebView, LinearLayout.LayoutParams(0, -1, 1f).apply {
+            marginEnd = dp(4)
+        })
+        browserRow.addView(youtubeWebView, LinearLayout.LayoutParams(0, -1, 1f))
+        infoColumn.addView(browserRow, LinearLayout.LayoutParams(-1, 0, 1f))
         mainRow.addView(infoColumn, LinearLayout.LayoutParams(0, -1, 1.1f))
         root.addView(mainRow, LinearLayout.LayoutParams(-1, 0, 1f).apply {
             bottomMargin = dp(7)
@@ -284,10 +304,33 @@ class MainActivity : Activity(), LocationListener {
             setOnClickListener { action() }
         }
 
-    private fun launchOrWeb(packageName: String, url: String) {
-        val launch = packageManager.getLaunchIntentForPackage(packageName)
-        if (launch != null) startActivity(launch)
-        else startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    private fun createEmbeddedBrowser(url: String): WebView =
+        WebView(this).apply {
+            setBackgroundColor(Color.rgb(12, 18, 27))
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.loadsImagesAutomatically = true
+            settings.mediaPlaybackRequiresUserGesture = true
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            settings.cacheMode = WebSettings.LOAD_DEFAULT
+            webViewClient = WebViewClient()
+            webChromeClient = WebChromeClient()
+            loadUrl(url)
+        }
+
+    private fun toggleEmbeddedPanel(isYoutube: Boolean) {
+        if (!::browserRow.isInitialized) return
+        if (isYoutube) {
+            val view = youtubeWebView ?: return
+            val show = view.visibility != View.VISIBLE
+            view.visibility = if (show) View.VISIBLE else View.GONE
+            youtubeToggle.text = if (show) "إخفاء YouTube" else "عرض YouTube"
+        } else {
+            val view = mapsWebView ?: return
+            val show = view.visibility != View.VISIBLE
+            view.visibility = if (show) View.VISIBLE else View.GONE
+            mapsToggle.text = if (show) "إخفاء الخريطة" else "عرض الخريطة"
+        }
     }
 
     private fun openApp(packageName: String) {
@@ -328,6 +371,10 @@ class MainActivity : Activity(), LocationListener {
     override fun onDestroy() {
         handler.removeCallbacks(refreshTask)
         try { locationManager.removeUpdates(this) } catch (_: Exception) { }
+        youtubeWebView?.apply { stopLoading(); loadUrl("about:blank"); destroy() }
+        mapsWebView?.apply { stopLoading(); loadUrl("about:blank"); destroy() }
+        youtubeWebView = null
+        mapsWebView = null
         super.onDestroy()
     }
 }
