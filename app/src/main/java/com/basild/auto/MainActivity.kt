@@ -338,6 +338,12 @@ class MainActivity : Activity(), LocationListener {
             closeYouTube()
             return
         }
+        // Re-open the existing player instead of creating a second WebView.
+        if (youtubeWebView != null && youtubeLayer != null) {
+            youtubeLayer?.visibility = View.VISIBLE
+            youtubeOpen = true
+            return
+        }
         val layer = FrameLayout(this).apply {
             setBackgroundColor(Color.argb(165, 0, 0, 0))
             isClickable = false
@@ -381,18 +387,10 @@ class MainActivity : Activity(), LocationListener {
     }
 
     private fun closeYouTube() {
-        val browser = youtubeWebView
-        browser?.onPause()
-        browser?.evaluateJavascript("(function(){document.querySelectorAll('video,audio').forEach(function(m){try{m.pause();m.currentTime=0;}catch(e){}});if(navigator.mediaSession){navigator.mediaSession.playbackState='none';}})();", null)
-        browser?.stopLoading()
-        browser?.loadUrl("about:blank")
-        browser?.clearHistory()
-        WebView.pauseTimers()
-        youtubeLayer?.let { rootFrame.removeView(it) }
-        youtubeLayer = null
-        youtubeWebView = null
+        // The X button only hides the YouTube window. Keep the WebView alive
+        // and do not pause, stop, reload, or destroy it so audio can continue.
+        youtubeLayer?.visibility = View.GONE
         youtubeOpen = false
-        browser?.postDelayed({ try { browser.removeAllViews(); browser.destroy() } catch (_: Exception) {} }, 120)
     }
     private fun chooseYouTubeSize() {
         val seek = SeekBar(this).apply { max = 55; progress = youtubeScale - 40 }
