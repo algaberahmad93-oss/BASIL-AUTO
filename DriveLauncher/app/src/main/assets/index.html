@@ -48,6 +48,9 @@ main{flex:1;min-height:0;display:grid;padding:0 16px;grid-gap:8px;grid-template-
 #shadow{position:fixed;left:50%;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(0,0,0,.8),rgba(0,0,0,0) 70%);bottom:20%;width:30%;height:4%}
 #car{position:fixed;left:50%;transform:translateX(-50%);object-fit:contain;bottom:20%;height:30%}
 #R{grid-area:R;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 6px}
+#weatherHUD{position:fixed;z-index:5;top:58px;right:12px;min-width:132px;max-width:190px;padding:9px 12px;border:1px solid rgba(255,255,255,.25);border-radius:14px;background:linear-gradient(135deg,rgba(8,22,35,.82),rgba(22,48,68,.58));backdrop-filter:blur(14px);box-shadow:0 8px 28px #0007;text-align:right;cursor:pointer;direction:rtl}
+#weatherHUD .wmain{display:flex;align-items:center;gap:8px}#weatherHUD .wicon{font-size:30px;line-height:1}#weatherHUD .wtemp{font-size:26px;font-weight:800;direction:ltr}#weatherHUD .wmeta{font-size:11px;color:#d4e4ee;margin-top:3px}#weatherHUD .wplace{font-size:12px;color:#fff;font-weight:700}
+@media(max-height:520px){#weatherHUD{top:42px;padding:5px 8px;min-width:105px}#weatherHUD .wicon{font-size:22px}#weatherHUD .wtemp{font-size:20px}}
 #dua{font-size:var(--dua);line-height:2;text-shadow:0 2px 14px #000,0 0 3px #000;transition:opacity .35s;font-weight:600}
 #dock{margin:8px 12px 12px;padding:10px 6px;display:flex;justify-content:center;background:var(--pn);border:1px solid #2c4358;border-radius:10px;overflow-x:auto;position:relative;z-index:2}
 .apx{min-width:76px;text-align:center;font-size:12px;cursor:pointer;color:#e3e9ef;margin:0 3px}
@@ -93,6 +96,7 @@ textarea{height:120px}
 <canvas id="cv"></canvas>
 
 <div class="scr on" id="drive">
+ <div id="weatherHUD" onclick="refreshWeather(true)" title="اضغط لتحديث الطقس"><div class="wmain"><span class="wicon" id="wicon">🌤️</span><span class="wtemp" id="wtemp">--°</span></div><div class="wplace" id="wplace">الطقس المباشر</div><div class="wmeta" id="wmeta">اضغط لتحديد موقعك</div></div>
  <div class="top">
   <div class="ib" id="h_set" onclick="go('menu')"></div>
   <div class="ib" id="h_wifi" onclick="tg('wifi')"></div>
@@ -120,7 +124,8 @@ textarea{height:120px}
  <h1>قيادة آمنة</h1>
  <div class="grid">
   <div class="tile big" onclick="go('drive')">▶ بدء القيادة</div>
-  <div class="tile" onclick="go('themes')">🎨 الثيمات والعدادات</div>
+  <div class="tile" onclick="go('themes')">🎨 ثيمات الطبيعة 4K</div>
+  <div class="tile" onclick="refreshWeather(true)">🌦 تحديث الطقس الحي</div>
   <div class="tile" onclick="go('texts')">🔊 النصوص والأدعية</div>
   <div class="tile" onclick="go('shortcuts')">＋ شريط الاختصارات</div>
   <div class="tile" onclick="openDrawer(false,'menu')">▦ كل التطبيقات</div>
@@ -187,7 +192,7 @@ textarea{height:120px}
 </div></div>
 
 
-<div class="scr" id="youtube"><div class="ytbar"><button class="ib" onclick="closeYoutube()">← رجوع</button><strong>YouTube داخل التطبيق</strong><button class="ib" onclick="reloadYoutube()">↻</button></div><iframe id="ytframe" title="YouTube" src="https://m.youtube.com" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+<div class="scr" id="youtube"><div class="ytbar"><button class="ib" onclick="closeYoutube()">← رجوع</button><strong>YouTube</strong><input id="ytquery" placeholder="ابحث في يوتيوب" style="min-width:0;width:34%;padding:7px;border-radius:8px;border:1px solid #53677b;background:#08121b;color:white" onkeydown="if(event.key==='Enter')searchYoutube()"><button class="ib" onclick="searchYoutube()">بحث</button><button class="ib" onclick="reloadYoutube()">↻</button></div><iframe id="ytframe" title="YouTube" src="https://m.youtube.com" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
 
 <div id="toast"></div>
 
@@ -204,10 +209,12 @@ var st={};for(var k0 in DEF)st[k0]=S.get(k0,cp(DEF[k0]));
 if(!st.sx)st.sx={};if(!Array.isArray(st.dk)||!st.dk.length||!st.dk[0].p)st.dk=cp(DEFDOCK);
 function save(){for(var k in st)S.set(k,st[k])}
 var TH={
- p1:{n:'🌧 مطر — غابة',img:'p1',fx:'rain'},
- t1:{n:'⛈ رعد — غابة',img:'p1',fx:'storm'},
- p2:{n:'🏜 غروب صخري',img:'p2'},
- p3:{n:'🍂 خريف',img:'p3'},
+ p1:{n:'🌲 غابة مطيرة 4K',img:'p1',fx:'rain'},
+ t1:{n:'⛈ غابة وعاصفة 4K',img:'p1',fx:'storm'},
+ p2:{n:'🏔 جبال وبحيرة 4K',img:'p2'},
+ p3:{n:'🍁 غابة خريفية 4K',img:'p3'},
+ p4:{n:'❄ جبال ثلجية 4K',img:'p4',fx:'snow'},
+ p5:{n:'🌄 وادي جبلي 4K',img:'p5'},
  u1:{n:'⛰ جبال',img:'u1',slot:1},
  u2:{n:'❄ ثلج',img:'u2',slot:1,fx:'snow'},
  u3:{n:'🌸 ربيع',img:'u3',slot:1}};
@@ -217,6 +224,11 @@ var SXd={};SX.forEach(function(x){SXd[x[0]]=x[2]});
 var duas=["رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا","سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ وَإِنَّا إِلَىٰ رَبِّنَا لَمُنقَلِبُونَ","رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي","رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ","حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ","رَبِّ أَدْخِلْنِي مُدْخَلَ صِدْقٍ وَأَخْرِجْنِي مُخْرَجَ صِدْقٍ","بِسْمِ اللَّهِ تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ","اللَّهُمَّ إِنَّا نَسْأَلُكَ فِي سَفَرِنَا هَذَا الْبِرَّ وَالتَّقْوَى، وَمِنَ الْعَمَلِ مَا تَرْضَى","رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا","رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا","اللَّهُمَّ هَوِّنْ عَلَيْنَا سَفَرَنَا هَذَا وَاطْوِ عَنَّا بُعْدَهُ","لَا إِلَٰهَ إِلَّا أَنتَ سُبْحَانَكَ إِنِّي كُنتُ مِنَ الظَّالِمِينَ"];
 var days=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"],mon=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 var speed=0,spT=0,gpsLive=!!AND,gpsAt=Date.now(),lastR=-1;
+var liveWeather=null,weatherFx=null,weatherCoords=null,weatherBusy=false,weatherUpdated=0;
+var WIC={clear:'☀️',partly:'🌤️',cloud:'☁️',fog:'🌫️',rain:'🌧️',snow:'❄️',storm:'⛈️'};
+function weatherKind(code){if(code===0)return'clear';if(code===1||code===2)return'partly';if(code===3)return'cloud';if(code===45||code===48)return'fog';if([51,53,55,56,57,61,63,65,66,67,80,81,82].indexOf(code)>=0)return'rain';if([71,73,75,77,85,86].indexOf(code)>=0)return'snow';if([95,96,99].indexOf(code)>=0)return'storm';return'partly'}
+function paintWeather(){var a=liveWeather;if(!a)return;$('wicon').textContent=WIC[a.kind]||'🌤️';$('wtemp').textContent=Math.round(a.temp)+'°';$('wplace').textContent=a.place||'الطقس الحالي';$('wmeta').textContent='المحسوس '+Math.round(a.feels)+'° • رطوبة '+Math.round(a.humidity)+'%';}
+function refreshWeather(force){if(weatherBusy)return;if(!navigator.geolocation){$('wmeta').textContent='الموقع غير مدعوم';return}if(!force&&Date.now()-weatherUpdated<900000)return;weatherBusy=true;$('wmeta').textContent='جارٍ جلب الطقس…';navigator.geolocation.getCurrentPosition(function(pos){weatherCoords={lat:pos.coords.latitude,lon:pos.coords.longitude};var u='https://api.open-meteo.com/v1/forecast?latitude='+weatherCoords.lat+'&longitude='+weatherCoords.lon+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto';fetch(u).then(function(r){if(!r.ok)throw Error('weather');return r.json()}).then(function(j){var q=j.current;if(!q)throw Error('empty');var kind=weatherKind(q.weather_code);liveWeather={temp:q.temperature_2m,feels:q.apparent_temperature,humidity:q.relative_humidity_2m,wind:q.wind_speed_10m,kind:kind,place:'الطقس المباشر'};weatherFx=kind==='rain'?'rain':kind==='snow'?'snow':kind==='storm'?'storm':null;weatherUpdated=Date.now();paintWeather();if(st.fx==='auto')rotStatus()}).catch(function(){$('wmeta').textContent='تعذر جلب الطقس — تحقق من الإنترنت'}).finally(function(){weatherBusy=false})},function(){$('wmeta').textContent='اسمح بالموقع لعرض طقس منطقتك';weatherBusy=false},{enableHighAccuracy:false,timeout:12000,maximumAge:600000})}
 var WEB={'com.google.android.youtube':'https://www.youtube.com','com.android.chrome':'https://www.google.com'};
 
 /* icons */
@@ -283,7 +295,7 @@ function tick(){var d=new Date(),h=d.getHours(),m=d.getMinutes();$('ct').textCon
 /* status text */
 var ti=0,di=0;
 function cur(){if(st.th!=='ai')return TH[st.th]?st.th:'p3';var h=new Date().getHours();if(speed>150)return'p2';return['p3','p2','p1'][h%3]}
-function fxNow(){var T=TH[cur()];return st.fx==='auto'?T.fx:st.fx==='none'?null:st.fx}
+function fxNow(){var T=TH[cur()];return st.fx==='auto'?(weatherFx||T.fx):st.fx==='none'?null:st.fx}
 function stState(){var w=fxNow();if(speed<1)return'stop';if(speed>=120)return'over';if(w)return w;return speed<50?'slow':speed<90?'mid':'fast'}
 function stText(){var k=stState(),b=st.sx[k]||SXd[k];if(k==='stop'||k==='slow'||k==='mid'){var a=[b].concat(st.tx);return a[ti++%a.length]}return b}
 function rotStatus(){var e=$('status');e.style.opacity=0;setTimeout(function(){e.textContent=stText();e.style.opacity=1},350)}
@@ -388,6 +400,7 @@ function openApp(a){var p=a.p;
  if(AND){if(!AND.launch(p))toast('التطبيق غير مثبت: '+a.n)}
  else{if(WEB[p])window.open(WEB[p],'_blank');else toast('في تطبيق أندرويد يفتح «'+a.n+'»')}}
 function showYoutube(){document.querySelectorAll('.scr').forEach(function(e){e.classList.remove('on')});$('youtube').classList.add('on');$('ytframe').src='https://m.youtube.com';}
+function searchYoutube(){var q=$('ytquery').value.trim();$('ytframe').src=q?'https://m.youtube.com/results?search_query='+encodeURIComponent(q):'https://m.youtube.com';}
 function closeYoutube(){$('youtube').classList.remove('on');$('drive').classList.add('on');$('ytframe').src='about:blank'}
 function reloadYoutube(){$('ytframe').src='https://m.youtube.com';}
 function renderDock(){var d=$('dock');d.innerHTML='';st.dk.forEach(function(a){var e=document.createElement('div');e.className='apx';e.appendChild(mkIcon(a));e.appendChild(document.createTextNode(a.n));e.onclick=function(){openApp(a)};d.appendChild(e)})}
@@ -405,8 +418,9 @@ function renderDrawer(){var q=$('dq').value.trim().toLowerCase(),g=$('dgrid');g.
 var cv=$('cv'),c=cv.getContext('2d'),W=innerWidth,H=innerHeight;
 function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;sizes()}
 addEventListener('resize',function(){rs();setTimeout(fit,60)});
-var PHOTOS={p1:'img/p1.jpg',p2:'img/p2.jpg',p3:'img/p3.jpg'};
-for(var pk in PHOTOS){var pi=new Image();pi.src=PHOTOS[pk];IM[pk]=pi}
+var PHOTOS={p1:'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=3840&q=90',p2:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=3840&q=90',p3:'https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=3840&q=90',p4:'https://images.unsplash.com/photo-1418985991508-e47386d96a71?auto=format&fit=crop&w=3840&q=90',p5:'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=3840&q=90'};
+var LOCALPH={p1:'img/p1.jpg',p2:'img/p2.jpg',p3:'img/p3.jpg'};
+for(var pk in PHOTOS){(function(key){var pi=new Image();pi.onload=function(){IM[key]=pi};pi.onerror=function(){if(LOCALPH[key]){var fallback=new Image();fallback.onload=function(){IM[key]=fallback};fallback.src=LOCALPH[key]}};pi.src=PHOTOS[key];IM[key]=pi})(pk)}
 ['u1','u2','u3'].forEach(function(k){var d=S.get('ph_'+k,null);if(d){var i=new Image();i.onload=function(){renderThemes()};i.src=d;IM[k]=i}});
 var parts=[];for(var pj=0;pj<170;pj++)parts.push({x:Math.random(),y:Math.random(),z:Math.random()});
 var flash=0,nextF=3,tmr=0,bx=0,gOff=0,last=performance.now();
@@ -431,7 +445,7 @@ function guides(dt){var cw=G.cw,yt=G.yt,hc=G.hc,ax=W/2,wheelY=yt+hc*.34;
   c.strokeStyle='rgba(255,255,255,.94)';c.lineWidth=Math.max(2,W*.0035);c.beginPath();c.moveTo(topX,yt+2);c.lineTo(wheelX,Math.min(H-8,wheelY));c.stroke();
   c.setLineDash([]);c.strokeStyle='rgba(255,255,255,.32)';c.lineWidth=1.5;c.beginPath();c.moveTo(topX,yt+2);c.lineTo(wheelX,Math.min(H-8,wheelY));c.stroke();c.setLineDash([25,17]);c.lineDashOffset=-gOff;
  });c.restore()}
-function weather(T,dt,t){var w=st.fx==='auto'?T.fx:st.fx==='none'?null:st.fx;if(!w)return;var i,p;
+function weather(T,dt,t){var w=st.fx==='auto'?(weatherFx||T.fx):st.fx==='none'?null:st.fx;if(!w)return;var i,p;
  if(w==='snow'){c.fillStyle='rgba(255,255,255,.9)';for(i=0;i<parts.length;i++){p=parts[i];p.y+=dt*(.07+.14*p.z);p.x+=Math.sin(t/900+p.z*9)*.0007;if(p.y>1){p.y=0;p.x=Math.random()}p.x=(p.x+1)%1;c.beginPath();c.arc(p.x*W,p.y*H,.8+p.z*3.2,0,7);c.fill()}}
  else{c.strokeStyle='rgba(255,255,255,.8)';for(i=0;i<parts.length;i++){p=parts[i];p.y+=dt*(1.1+p.z*.9)*(w==='storm'?1.3:1);p.x-=dt*.12;if(p.y>1){p.y=0;p.x=Math.random()}p.x=(p.x+1)%1;c.lineWidth=.6+p.z;c.globalAlpha=.25+p.z*.35;c.beginPath();c.moveTo(p.x*W,p.y*H);c.lineTo(p.x*W-4*(1+p.z),p.y*H+12+22*p.z);c.stroke();c.globalAlpha=1}}
  if(w==='storm'){nextF-=dt;if(nextF<0){flash=1;nextF=3+Math.random()*7;tmr=.3+Math.random()*1.2;bx=W*(.15+Math.random()*.7)}
@@ -450,6 +464,7 @@ function frame(t){var dt=Math.min((t-last)/1000,.05);last=t;
 
 /* init */
 rs();tick();setInterval(tick,10000);sndIcon();buildGauge();renderDock();renderThemes();renderSx();renderAu();
+refreshWeather(false);setInterval(function(){refreshWeather(false)},1200000);
 if(AND)$('simbox').style.display='none';
 refreshState();setInterval(refreshState,3000);setInterval(fit,400);
 rotStatus();setInterval(rotStatus,6000);nextDua();
