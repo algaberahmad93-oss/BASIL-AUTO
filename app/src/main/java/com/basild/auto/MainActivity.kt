@@ -110,6 +110,7 @@ class MainActivity : Activity(), LocationListener {
         speedLimitKmh = prefs.getInt("speed_limit", 100).coerceIn(20, 240)
         locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
         buildDashboard()
+        loadSavedDialSettings()
         handler.post(refreshTask)
         requestGps()
         refreshConnectivityStatus()
@@ -247,8 +248,7 @@ class MainActivity : Activity(), LocationListener {
         main.addView(leftDial, LinearLayout.LayoutParams(0, dp(218), 1.12f))
 
         val center = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+            orientation = LinearLayout.VERTICAL            gravity = Gravity.CENTER
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.argb(75, 12, 24, 42), Color.argb(35, 2, 8, 18))).apply {
                 setStroke(dp(1), Color.argb(145, 218, 170, 87))
@@ -497,8 +497,7 @@ class MainActivity : Activity(), LocationListener {
                 .setItems(labels) { _, which -> connectObd(devices[which]) }
                 .setNegativeButton("إلغاء", null).show()
         } catch (_: SecurityException) {
-            Toast.makeText(this, "إذن Bluetooth غير متاح", Toast.LENGTH_SHORT).show()
-        }
+            Toast.makeText(this, "إذن Bluetooth غير متاح", Toast.LENGTH_SHORT).show()        }
     }
 
     private fun connectObd(device: android.bluetooth.BluetoothDevice) {
@@ -624,6 +623,19 @@ class MainActivity : Activity(), LocationListener {
             .show()
     }
 
+    private fun loadSavedDialSettings() {
+        val prefs = getSharedPreferences("basil_dashboard", MODE_PRIVATE)
+        val colors = intArrayOf(Color.rgb(45,190,255), Color.rgb(239,195,105), Color.rgb(75,220,145), Color.rgb(255,85,85), Color.WHITE)
+        fun restore(dial: DashboardDial, key: String) {
+            dial.setStyle(prefs.getInt("${key}_style", 0))
+            dial.setDialColor(colors[prefs.getInt("${key}_color", 0).coerceIn(colors.indices)])
+            dial.setDialScale(when(prefs.getInt("${key}_size", 1).coerceIn(0,2)) { 0 -> .84f; 2 -> 1.12f; else -> 1f })
+            dial.setDialAlpha(intArrayOf(90,166,255)[prefs.getInt("${key}_alpha", 2).coerceIn(0,2)])
+        }
+        restore(leftDial, "speed_dial")
+        restore(rightDial, "rpm_dial")
+    }
+
     private fun chooseDialSettings(isSpeed: Boolean) {
         val dial = if (isSpeed) leftDial else rightDial
         val title = if (isSpeed) "عداد السرعة GPS" else "عداد دوران المحرك RPM"
@@ -747,8 +759,7 @@ class MainActivity : Activity(), LocationListener {
                         shape = GradientDrawable.RECTANGLE
                         cornerRadius = dp(12).toFloat()
                         setColor(Color.argb(14, 255, 255, 255))
-                        setStroke(dp(2), accent())
-                    }
+                        setStroke(dp(2), accent())                    }
                     else -> null
                 }
                 speedText.setPadding(dp(18), dp(4), dp(18), dp(4))
@@ -997,7 +1008,6 @@ class MainActivity : Activity(), LocationListener {
             }, LinearLayout.LayoutParams(-1, dp(22)))
             setOnClickListener { click() }
         }
-
     private fun openApp(packageName: String) {
         val launch = packageManager.getLaunchIntentForPackage(packageName)
         if (launch != null) startActivity(launch)
@@ -1198,12 +1208,3 @@ private class DashboardDial(context: android.content.Context, private val unit: 
         paint.textSize = 12f*density
         paint.color = Color.argb(dialAlpha,245,210,145)
         canvas.drawText(unit,cx,cy-radius*.28f,paint)
-        paint.textSize = 31f*density
-        paint.typeface = android.graphics.Typeface.create("sans-serif-light",android.graphics.Typeface.NORMAL)
-        paint.color = Color.argb(dialAlpha,255,255,255)
-        canvas.drawText(customValue ?: String.format(java.util.Locale.US,"%.0f",value),cx,cy+12f*density,paint)
-        paint.textSize = 9f*density
-        paint.color = Color.argb(190*dialAlpha/255,205,215,230)
-        canvas.drawText(if(unit=="km/h") "GPS LIVE" else "OBD-II LIVE",cx,cy+radius*.30f,paint)
-    }
-}
