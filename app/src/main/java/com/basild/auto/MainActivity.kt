@@ -53,6 +53,7 @@ class MainActivity : Activity(), LocationListener {
     private var mapOpen = false
     private var lastLocation: Location? = null
     private var lastRemoteUpdate = 0L
+    private var speedLimitKmh = 100
     private var obdSocket: android.bluetooth.BluetoothSocket? = null
     @Volatile private var obdRunning = false
     private var themeIndex = 0
@@ -106,6 +107,7 @@ class MainActivity : Activity(), LocationListener {
         themeIndex = prefs.getInt("theme", 0).coerceIn(themes.indices)
         speedStyle = prefs.getInt("speed_style", 1).coerceIn(0, 3)
         youtubeScale = prefs.getInt("youtube_scale", 72).coerceIn(40, 95)
+        speedLimitKmh = prefs.getInt("speed_limit", 100).coerceIn(20, 240)
         locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
         buildDashboard()
         handler.post(refreshTask)
@@ -449,8 +451,9 @@ class MainActivity : Activity(), LocationListener {
                 socket.connect()
                 obdSocket = socket
                 obdRunning = true
-                val stream = socket.inputStream
-                val output = socket.outputStream
+                val connectedSocket = socket
+                val stream = connectedSocket.inputStream
+                val output = connectedSocket.outputStream
                 fun command(value: String): String {
                     output.write((value + "\r").toByteArray(Charsets.US_ASCII))
                     output.flush()
@@ -473,7 +476,7 @@ class MainActivity : Activity(), LocationListener {
                 command("ATH0")
                 command("ATSP0")
                 runOnUiThread { if (::rightDial.isInitialized) rightDial.setValueText("OBD OK") }
-                while (obdRunning && socket.isConnected) {
+                while (obdRunning && connectedSocket.isConnected) {
                     val response = command("010C").replace(" ", "").replace("\r", "").replace("\n", "").uppercase(Locale.US)
                     val match = Regex("410C([0-9A-F]{4})").find(response)
                     if (match != null) {
@@ -536,6 +539,7 @@ class MainActivity : Activity(), LocationListener {
             "إظهار / إخفاء YouTube",
             "التطبيقات المثبتة",
             "حجم نافذة YouTube",
+            "حد السرعة والتنبيه",
             "التحقق من تحديث التطبيق"
         )
         AlertDialog.Builder(this)
@@ -547,11 +551,40 @@ class MainActivity : Activity(), LocationListener {
                     2 -> toggleYouTube()
                     3 -> showAllApps()
                     4 -> chooseYouTubeSize()
-                    5 -> checkForUpdate()
+                    5 -> chooseSpeedLimit()
+                    6 -> checkForUpdate()
                 }
             }
             .setNegativeButton("إغلاق", null)
             .show()
+    }
+
+    private fun chooseSpeedLimit() {
+        val field = EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setText(speedLimitKmh.toString())
+            setSelection(text.length)
+            hint = "كم/ساعة"
+        }
+        val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(4))
+            addView(TextView(this@MainActivity).apply {
+                text = "أدخل الحد الذي تريد تنبيهك عند تجاوزه (20–240 كم/ساعة)"
+                setTextColor(Color.WHITE)
+            })
+            addView(field)
+        }
+        AlertDialog.Builder(this).setTitle("حد السرعة")
+            .setView(wrap)
+            .setPositiveButton("حفظ") { _, _ ->
+                val value = field.text.toString().toIntOrNull()
+                if (value != null && value in 20..240) {
+                    speedLimitKmh = value
+                    getSharedPreferences("basil_dashboard", MODE_PRIVATE).edit().putInt("speed_limit", value).apply()
+                    Toast.makeText(this, "تم حفظ حد السرعة: $value", Toast.LENGTH_SHORT).show()
+                } else Toast.makeText(this, "أدخل رقماً بين 20 و240", Toast.LENGTH_SHORT).show()
+            }.setNegativeButton("إلغاء", null).show()
     }
 
     private fun chooseTheme() {
