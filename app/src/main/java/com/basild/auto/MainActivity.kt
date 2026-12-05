@@ -771,7 +771,7 @@ private class SpeedGaugeOverlay(
         }
     }
 }
-\n
+
 private class DashboardDial(context: android.content.Context, private val unit: String, private val maxValue: Int, private val accentColor: Int) : View(context) {
     private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     private var value = 0f
