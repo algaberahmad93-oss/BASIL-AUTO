@@ -238,69 +238,27 @@ class MainActivity : Activity(), LocationListener {
         infoRow.addView(prayerPanel, LinearLayout.LayoutParams(0, dp(53), 1.2f))
         dashboard.addView(infoRow, LinearLayout.LayoutParams(-1, dp(57)).apply { topMargin = dp(4) })
 
-        // Instrument cluster: real analog gauges, no vehicle illustration.
+        // One large, centered, live GPS speedometer. Secondary RPM is data-only (OBD), not a second speed dial.
         val main = LinearLayout(this).apply {
             gravity = Gravity.CENTER
-            orientation = LinearLayout.HORIZONTAL
-        }
-        leftDial = DashboardDial(this, "km/h", 240, Color.rgb(45, 190, 255))
-        leftDial.setOnClickListener { chooseDialSettings(true) }
-        main.addView(leftDial, LinearLayout.LayoutParams(0, dp(218), 1.12f))
-
-        val center = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.argb(75, 12, 24, 42), Color.argb(35, 2, 8, 18))).apply {
-                setStroke(dp(1), Color.argb(145, 218, 170, 87))
+                intArrayOf(Color.argb(45, 12, 24, 42), Color.argb(15, 2, 8, 18))).apply {
+                setStroke(dp(1), Color.argb(100, 218, 170, 87))
                 cornerRadius = dp(18).toFloat()
             }
-            setPadding(dp(7), dp(5), dp(7), dp(5))
+            setPadding(dp(6), dp(2), dp(6), dp(2))
         }
-        center.addView(caption("BASIL • DIGITAL DRIVE", 10f))
-        speedText = TextView(this).apply {
-            text = "0"
-            textSize = 58f
-            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setShadowLayer(12f, 0f, 0f, Color.rgb(0, 155, 255))
-        }
-        speedUnit = TextView(this).apply {
-            text = "كم/ساعة"
-            textSize = 12f
-            setTextColor(Color.rgb(240, 203, 135))
-            gravity = Gravity.CENTER
-        }
-        center.addView(speedText)
-        center.addView(speedUnit)
-        gpsText = TextView(this).apply {
-            text = "بانتظار GPS"
-            textSize = 10f
-            setTextColor(Color.rgb(110, 235, 170))
-            gravity = Gravity.CENTER
-        }
-        center.addView(gpsText)
-        val editHint = TextView(this).apply {
-            text = "اضغط على أي عداد لتخصيصه"
-            textSize = 9f
-            setTextColor(Color.LTGRAY)
-            gravity = Gravity.CENTER
-        }
-        center.addView(editHint)
-        main.addView(center, LinearLayout.LayoutParams(0, dp(218), 1.05f).apply {
-            setMargins(dp(4), 0, dp(4), 0)
-        })
-
-        rightDial = DashboardDial(this, "x1000 RPM", 8, Color.rgb(239, 177, 69))
+        leftDial = DashboardDial(this, "كم/س", 240, Color.rgb(45, 190, 255))
+        leftDial.setOnClickListener { chooseDialSettings(true) }
+        main.addView(leftDial, LinearLayout.LayoutParams(-1, 0, 1f))
+        // Keep the OBD data receiver alive without drawing a second gauge.
+        rightDial = DashboardDial(this, "RPM", 8000, Color.rgb(239, 177, 69))
         rightDial.setValueText("--")
-        rightDial.setOnClickListener { chooseDialSettings(false) }
-        main.addView(rightDial, LinearLayout.LayoutParams(0, dp(218), 1.12f))
         dashboard.addView(main, LinearLayout.LayoutParams(-1, 0, 1f).apply {
-            topMargin = dp(3)
-            bottomMargin = dp(3)
+            topMargin = dp(4)
+            bottomMargin = dp(4)
         })
-
         // Lower live-data strip: no invented fuel or engine values.
         val lower = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
         val gpsCard = infoCard("GPS / حد السرعة", "0 كم/س  •  حد شخصي: $speedLimitKmh", 1f)
@@ -599,7 +557,6 @@ class MainActivity : Activity(), LocationListener {
             "الثيمات والخلفيات",
             "شكل القراءة الرقمية",
             "تخصيص عداد السرعة",
-            "تخصيص عداد RPM",
             "إظهار / إخفاء YouTube",
             "التطبيقات المثبتة",
             "حجم نافذة YouTube",
@@ -613,7 +570,6 @@ class MainActivity : Activity(), LocationListener {
                     0 -> chooseTheme()
                     1 -> chooseSpeedStyle()
                     2 -> chooseDialSettings(true)
-                    3 -> chooseDialSettings(false)
                     4 -> toggleYouTube()
                     5 -> showAllApps()
                     6 -> chooseYouTubeSize()
@@ -638,7 +594,6 @@ class MainActivity : Activity(), LocationListener {
             dial.setNeedleStyle(prefs.getInt("${key}_needle", 0))
         }
         restore(leftDial, "speed_dial")
-        restore(rightDial, "rpm_dial")
     }
 
     private fun chooseDialSettings(isSpeed: Boolean) {
