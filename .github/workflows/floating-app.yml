@@ -1,0 +1,39 @@
+name: Build Floating App Prototype APK
+on:
+  push:
+    branches: [floating-app-prototype]
+    paths:
+      - 'FloatingApp/**'
+      - '.github/workflows/floating-app.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: 12266719
+          accept-android-sdk-licenses: true
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          tools: false
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build debug APK
+        run: gradle -p FloatingApp assembleDebug --no-daemon
+      - name: Prepare APK
+        run: |
+          cp FloatingApp/app/build/outputs/apk/debug/app-debug.apk FloatingApp-test.apk
+          test -s FloatingApp-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FloatingApp-test-APK
+          path: FloatingApp-test.apk
+          if-no-files-found: error
