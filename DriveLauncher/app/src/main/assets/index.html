@@ -85,19 +85,6 @@ textarea{height:120px}
 #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.88);padding:8px 16px;border-radius:12px;opacity:0;transition:opacity .3s;z-index:9;font-size:14px;pointer-events:none;max-width:90%;text-align:center}
 
 
-/* Compact home-screen media widgets */
-#miniBar{height:116px;flex:0 0 116px;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 4px;position:relative;z-index:4;direction:ltr;min-height:0}
-.miniCard{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(255,255,255,.25);border-radius:12px;background:rgba(5,15,25,.78);backdrop-filter:blur(12px);box-shadow:0 6px 18px #0006}
-.miniHead{height:30px;flex:0 0 30px;display:flex;align-items:center;gap:5px;padding:3px 6px;background:rgba(15,30,44,.94);direction:rtl}
-.miniHead b{font-size:11px;white-space:nowrap}.miniHead input{min-width:0;width:100%;height:23px;border:1px solid #53677b;border-radius:6px;background:#07121d;color:#fff;padding:2px 6px;font:11px inherit}
-.miniHead button{height:23px;flex:0 0 auto;padding:0 7px;border:1px solid #53677b;border-radius:6px;background:#173149;color:#fff;font-size:11px}
-.miniCard iframe{width:100%;height:calc(100% - 30px);min-height:0;border:0;background:#05080c}
-#mapFull.scr,#youtube.scr{z-index:20;background:#05080c;display:none;flex-direction:column}
-#mapFull.scr.on{display:flex}
-#mapFull iframe{border:0;flex:1;width:100%;background:#000}
-@media(max-height:520px){#miniBar{height:88px;flex-basis:88px;gap:6px;padding:0 8px 3px}.miniHead{height:25px;flex-basis:25px;padding:2px 4px}.miniCard iframe{height:calc(100% - 25px)}.miniHead input{height:20px;font-size:10px}.miniHead button{height:20px;padding:0 5px}}
-@media(max-width:480px){#miniBar{height:108px;flex-basis:108px;padding:0 7px 4px;gap:6px}.miniHead b{display:none}.miniHead button{padding:0 5px}}
-
 /* Embedded YouTube screen */
 #youtube.scr{z-index:12;background:#05080c;display:none;flex-direction:column}
 #youtube.scr.on{display:flex}
@@ -124,16 +111,6 @@ textarea{height:120px}
   <div class="ib" id="sndb" onclick="toggleSnd()" style="margin-right:0"></div>
  </div>
 
- <div id="miniBar">
-  <section class="miniCard" id="miniYT">
-   <div class="miniHead"><b>▶ YouTube</b><input id="miniYtQ" placeholder="ابحث في يوتيوب" onkeydown="if(event.key==='Enter')searchMiniYoutube()"><button onclick="searchMiniYoutube()">بحث</button><button onclick="showYoutube()">تكبير</button></div>
-   <iframe id="miniYtFrame" title="يوتيوب مصغر" src="https://www.youtube.com/embed?listType=search&amp;list=music" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-  </section>
-  <section class="miniCard" id="miniMap">
-   <div class="miniHead"><b>🗺 الخريطة</b><input id="miniMapQ" placeholder="ابحث عن مكان" onkeydown="if(event.key==='Enter')searchMiniMap()"><button onclick="searchMiniMap()">بحث</button><button onclick="showMapFull()">تكبير</button></div>
-   <iframe id="miniMapFrame" title="خريطة مصغرة" src="https://maps.google.com/maps?q=Helsinki&amp;output=embed" loading="lazy"></iframe>
-  </section>
- </div>
  <main>
   <section id="L"><div id="clock"><span id="ct">12:14</span><span id="ap"></span></div><div id="date"></div></section>
   <section id="C">
@@ -221,10 +198,10 @@ textarea{height:120px}
 </div></div>
 
 
-<div class="scr" id="youtube"><div class="ytbar"><button class="ib" onclick="closeYoutube()">← رجوع</button><strong>YouTube</strong><input id="ytquery" placeholder="ابحث في يوتيوب" style="min-width:0;width:34%;padding:7px;border-radius:8px;border:1px solid #53677b;background:#08121b;color:white" onkeydown="if(event.key==='Enter')searchYoutube()"><button class="ib" onclick="searchYoutube()">بحث</button><button class="ib" onclick="reloadYoutube()">↻</button></div><iframe id="ytframe" title="YouTube" src="https://m.youtube.com" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
+<div class="scr" id="youtube"><div class="ytbar"><button class="ib" onclick="closeYoutube()">← رجوع</button><strong>YouTube داخل التطبيق</strong><button class="ib" onclick="reloadYoutube()">↻</button></div><iframe id="ytframe" title="YouTube" src="https://m.youtube.com" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>
 
 
-<div class="scr" id="mapFull"><div class="ytbar"><button class="ib" onclick="closeMapFull()">← رجوع</button><strong>الخرائط</strong><input id="fullMapQ" placeholder="ابحث عن مكان" style="min-width:0;flex:1;padding:7px;border-radius:8px;border:1px solid #53677b;background:#08121b;color:white" onkeydown="if(event.key==='Enter')searchFullMap()"><button class="ib" onclick="searchFullMap()">بحث</button></div><iframe id="fullMapFrame" title="الخرائط" src="https://maps.google.com/maps?q=Helsinki&amp;output=embed"></iframe></div>
+
 \n<div id="toast"></div>
 
 <script>
@@ -433,14 +410,7 @@ function openApp(a){var p=a.p;
  if(AND){if(!AND.launch(p))toast('التطبيق غير مثبت: '+a.n)}
  else{if(WEB[p])window.open(WEB[p],'_blank');else toast('في تطبيق أندرويد يفتح «'+a.n+'»')}}
 
-function searchMiniYoutube(){var q=$('miniYtQ').value.trim()||'music';$('miniYtFrame').src='https://www.youtube.com/embed?listType=search&list='+encodeURIComponent(q)}
-function searchMiniMap(){var q=$('miniMapQ').value.trim();if(!q)return;$('miniMapFrame').src='https://maps.google.com/maps?q='+encodeURIComponent(q)+'&output=embed'}
-function showMapFull(){var q=$('miniMapQ').value.trim()||'Helsinki';$('fullMapQ').value=q;$('fullMapFrame').src='https://maps.google.com/maps?q='+encodeURIComponent(q)+'&output=embed';document.querySelectorAll('.scr').forEach(function(e){e.classList.remove('on')});$('mapFull').classList.add('on')}
-function searchFullMap(){var q=$('fullMapQ').value.trim();if(q)$('fullMapFrame').src='https://maps.google.com/maps?q='+encodeURIComponent(q)+'&output=embed'}
-function closeMapFull(){$('mapFull').classList.remove('on');$('drive').classList.add('on')}
-
 function showYoutube(){document.querySelectorAll('.scr').forEach(function(e){e.classList.remove('on')});$('youtube').classList.add('on');$('ytframe').src='https://m.youtube.com';}
-function searchYoutube(){var q=$('ytquery').value.trim();$('ytframe').src=q?'https://m.youtube.com/results?search_query='+encodeURIComponent(q):'https://m.youtube.com';}
 function closeYoutube(){$('youtube').classList.remove('on');$('drive').classList.add('on');$('ytframe').src='about:blank'}
 function reloadYoutube(){$('ytframe').src='https://m.youtube.com';}
 function renderDock(){var d=$('dock');d.innerHTML='';st.dk.forEach(function(a){var e=document.createElement('div');e.className='apx';e.appendChild(mkIcon(a));e.appendChild(document.createTextNode(a.n));e.onclick=function(){openApp(a)};d.appendChild(e)})}
