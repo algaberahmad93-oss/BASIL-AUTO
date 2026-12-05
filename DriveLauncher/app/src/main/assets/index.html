@@ -438,7 +438,8 @@ function searchMiniMap(){var q=$('miniMapQ').value.trim();if(!q)return;$('miniMa
 function showMapFull(){var q=$('miniMapQ').value.trim()||'Helsinki';$('fullMapQ').value=q;$('fullMapFrame').src='https://maps.google.com/maps?q='+encodeURIComponent(q)+'&output=embed';document.querySelectorAll('.scr').forEach(function(e){e.classList.remove('on')});$('mapFull').classList.add('on')}
 function searchFullMap(){var q=$('fullMapQ').value.trim();if(q)$('fullMapFrame').src='https://maps.google.com/maps?q='+encodeURIComponent(q)+'&output=embed'}
 function closeMapFull(){$('mapFull').classList.remove('on');$('drive').classList.add('on')}
-\nfunction showYoutube(){document.querySelectorAll('.scr').forEach(function(e){e.classList.remove('on')});$('youtube').classList.add('on');$('ytframe').src='https://m.youtube.com';}
+
+function showYoutube(){document.querySelectorAll('.scr').forEach(function(e){e.classList.remove('on')});$('youtube').classList.add('on');$('ytframe').src='https://m.youtube.com';}
 function searchYoutube(){var q=$('ytquery').value.trim();$('ytframe').src=q?'https://m.youtube.com/results?search_query='+encodeURIComponent(q):'https://m.youtube.com';}
 function closeYoutube(){$('youtube').classList.remove('on');$('drive').classList.add('on');$('ytframe').src='about:blank'}
 function reloadYoutube(){$('ytframe').src='https://m.youtube.com';}
