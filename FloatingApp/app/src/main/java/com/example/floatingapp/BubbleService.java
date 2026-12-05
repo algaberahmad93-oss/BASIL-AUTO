@@ -20,9 +20,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.graphics.Rect;
 
-public class BubbleService extends Service {
+public class BubbleService extends Service {\n    public static final String ACTION_UPDATE_ALPHA="com.example.floatingapp.UPDATE_ALPHA";\n    private GradientDrawable bubbleBackground;
     private WindowManager wm; private View bubble; private WindowManager.LayoutParams params;
-    @Override public void onCreate(){super.onCreate(); startNotice(); showBubble();}
+    @Override public void onCreate(){super.onCreate(); startNotice(); showBubble();}\n    @Override public int onStartCommand(Intent intent,int flags,int startId){ if(intent!=null && ACTION_UPDATE_ALPHA.equals(intent.getAction())) applyBubbleAlpha(); return START_STICKY; }
     private void startNotice(){
         String channel="floating_test";
         if(Build.VERSION.SDK_INT>=26){NotificationChannel c=new NotificationChannel(channel,"Floating App",NotificationManager.IMPORTANCE_LOW);((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(c);}
@@ -34,7 +34,7 @@ public class BubbleService extends Service {
         if(!Settings.canDrawOverlays(this)) {stopSelf();return;}
         wm=(WindowManager)getSystemService(WINDOW_SERVICE);
         TextView v=new TextView(this);v.setText("APP");v.setTextColor(Color.WHITE);v.setTextSize(11);v.setGravity(Gravity.CENTER);
-        GradientDrawable bg=new GradientDrawable();bg.setColor(Color.rgb(26,126,207));bg.setShape(GradientDrawable.OVAL);bg.setStroke(3,Color.WHITE);v.setBackground(bg);
+        bubbleBackground=new GradientDrawable();bubbleBackground.setColor(Color.rgb(26,126,207));bubbleBackground.setShape(GradientDrawable.OVAL);bubbleBackground.setStroke(3,Color.WHITE);v.setBackground(bubbleBackground);applyBubbleAlpha();
         int type=Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE;
         params=new WindowManager.LayoutParams(dp(58),dp(58),type,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);
         params.gravity=Gravity.TOP|Gravity.LEFT;params.x=dp(18);params.y=dp(180);
@@ -46,7 +46,7 @@ public class BubbleService extends Service {
             }});
         bubble=v;wm.addView(bubble,params);
     }
-    private void launchChosen(){
+    private void applyBubbleAlpha(){\n        if(bubbleBackground!=null){int percent=getSharedPreferences("floating",0).getInt("bubble_alpha",85);bubbleBackground.setAlpha(Math.max(15,Math.min(100,percent))*255/100);if(bubble!=null)bubble.invalidate();}\n    }\n    private void launchChosen(){
         String pkg=getSharedPreferences("floating",0).getString("pkg",null);
         if(pkg==null){Toast.makeText(this,"اختر تطبيقاً من الإعدادات أولاً",Toast.LENGTH_SHORT).show();return;}
         if(!getPackageManager().hasSystemFeature(PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT)){
