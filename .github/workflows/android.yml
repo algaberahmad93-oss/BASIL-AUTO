@@ -76,6 +76,13 @@ jobs:
           print("Applied launcher icon and version", run)
           PY
 
+
+      - name: Restore stable Android signing key for future updates
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: drivelauncher-debug-signing-v1
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
