@@ -1,0 +1,1 @@
+Fikr Player build workflow corrected: use the preinstalled Android command-line tools and install only valid SDK packages. This file records the build retry.
