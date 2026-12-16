@@ -25,6 +25,11 @@ class FloatingPlayerService : Service() {
     private var startWindowY = 0
     private var movingWindow = false
     private var dismissGesture = false
+    private var isFullscreen = false
+    private var compactWidth = 0
+    private var compactHeight = 0
+    private var compactX = 0
+    private var compactY = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -52,6 +57,8 @@ class FloatingPlayerService : Service() {
         // Compact landscape video-only window; keep a 16:9 viewport.
         val w = min((screenW * 0.44f).toInt(), dp(360)).coerceAtLeast(dp(180))
         val h = (w * 9f / 16f).toInt()
+        compactWidth = w
+        compactHeight = h
 
         val frame = object : FrameLayout(this) {
             override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
@@ -141,19 +148,22 @@ class FloatingPlayerService : Service() {
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
                     val css = """
-                        html, body { width:100% !important; height:100% !important; min-width:0 !important; min-height:0 !important; overflow:hidden !important; background:#000 !important; margin:0 !important; padding:0 !important; }
-                        ytm-mobile-topbar-renderer, ytm-app-header-renderer, ytm-pivot-bar-renderer,
-                        ytm-watch-metadata, ytm-slim-video-metadata-section-renderer,
-                        ytm-video-with-context-renderer, ytm-comments-entry-point-header-renderer,
-                        ytm-item-section-renderer, ytm-engagement-panel-section-list-renderer,
-                        ytm-reel-shelf-renderer, #below, #secondary, .slim-video-metadata-section,
-                        .ytm-watch-metadata, .comments, ytm-video-description-header-renderer { display:none !important; }
-                        ytm-player-page, ytm-watch, ytm-player, #player, #player-container,
-                        .player-container, .html5-video-player { display:block !important; width:100% !important;
-                        height:100% !important; max-width:100% !important; min-width:0 !important;
-                        min-height:0 !important; margin:0 !important; padding:0 !important;
-                        overflow:hidden !important; background:#000 !important; }
-                        video { width:100% !important; height:100% !important; object-fit:contain !important; background:#000 !important; }
+                        body.fikr-watch, body.fikr-watch ytm-player-page, body.fikr-watch ytm-watch,
+                        body.fikr-watch ytm-player, body.fikr-watch #player, body.fikr-watch #player-container,
+                        body.fikr-watch .player-container, body.fikr-watch .html5-video-player {
+                          display:block !important; width:100% !important; height:100% !important;
+                          max-width:100% !important; min-width:0 !important; min-height:0 !important;
+                          margin:0 !important; padding:0 !important; overflow:hidden !important; background:#000 !important;
+                        }
+                        body.fikr-watch ytm-mobile-topbar-renderer, body.fikr-watch ytm-app-header-renderer,
+                        body.fikr-watch ytm-pivot-bar-renderer, body.fikr-watch ytm-watch-metadata,
+                        body.fikr-watch ytm-slim-video-metadata-section-renderer, body.fikr-watch ytm-video-with-context-renderer,
+                        body.fikr-watch ytm-comments-entry-point-header-renderer, body.fikr-watch ytm-item-section-renderer,
+                        body.fikr-watch ytm-engagement-panel-section-list-renderer, body.fikr-watch ytm-reel-shelf-renderer,
+                        body.fikr-watch #below, body.fikr-watch #secondary, body.fikr-watch .slim-video-metadata-section,
+                        body.fikr-watch .ytm-watch-metadata, body.fikr-watch .comments,
+                        body.fikr-watch ytm-video-description-header-renderer { display:none !important; }
+                        body.fikr-watch video { width:100% !important; height:100% !important; object-fit:contain !important; background:#000 !important; }
                     """.trimIndent()
                     val escaped = css.replace("\\", "\\\\").replace("'", "\\'")
                     view.evaluateJavascript("""
@@ -196,6 +206,42 @@ class FloatingPlayerService : Service() {
         }
         frame.addView(close, FrameLayout.LayoutParams(dp(30), dp(30), Gravity.TOP or Gravity.END).apply {
             setMargins(0, dp(3), dp(3), 0)
+        })
+
+        val fullscreen = TextView(this).apply {
+            text = "⛶"
+            textSize = 21f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x99000000.toInt()) }
+            elevation = dp(4).toFloat()
+            contentDescription = "ملء الشاشة"
+            setOnClickListener {
+                val p = params ?: return@setOnClickListener
+                if (!isFullscreen) {
+                    compactX = p.x
+                    compactY = p.y
+                    p.width = WindowManager.LayoutParams.MATCH_PARENT
+                    p.height = WindowManager.LayoutParams.MATCH_PARENT
+                    p.x = 0
+                    p.y = 0
+                    isFullscreen = true
+                    text = "⤢"
+                    contentDescription = "العودة للنافذة الصغيرة"
+                } else {
+                    p.width = compactWidth
+                    p.height = compactHeight
+                    p.x = compactX
+                    p.y = compactY
+                    isFullscreen = false
+                    text = "⛶"
+                    contentDescription = "ملء الشاشة"
+                }
+                try { wm.updateViewLayout(frame, p) } catch (_: Exception) { }
+            }
+        }
+        frame.addView(fullscreen, FrameLayout.LayoutParams(dp(30), dp(30), Gravity.TOP or Gravity.START).apply {
+            setMargins(dp(3), dp(3), 0, 0)
         })
 
         val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
