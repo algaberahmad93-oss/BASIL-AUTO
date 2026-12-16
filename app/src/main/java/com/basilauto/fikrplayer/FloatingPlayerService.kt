@@ -109,13 +109,22 @@ class FloatingPlayerService : Service() {
                     super.onPageFinished(view, url)
                     val css = """
                         html, body { width:100% !important; max-width:100% !important; min-width:0 !important; overflow-x:hidden !important; background:#000 !important; margin:0 !important; padding:0 !important; }
-                        ytm-mobile-topbar-renderer, ytm-app-header-renderer,
-                        ytm-watch-metadata, ytm-slim-video-metadata-section-renderer,
-                        ytm-video-with-context-renderer, ytm-pivot-bar-renderer,
-                        ytm-comments-entry-point-header-renderer, ytm-item-section-renderer,
-                        #below, #secondary, .ytm-watch-metadata { display:none !important; }
-                        ytm-player-page, ytm-watch, ytm-player, .player-container,
-                        .html5-video-player { display:block !important; width:100% !important; max-width:100% !important; min-width:0 !important; margin:0 !important; padding:0 !important; background:#000 !important; }
+                        body.fikr-watch ytm-mobile-topbar-renderer,
+                        body.fikr-watch ytm-app-header-renderer,
+                        body.fikr-watch ytm-watch-metadata,
+                        body.fikr-watch ytm-slim-video-metadata-section-renderer,
+                        body.fikr-watch ytm-video-with-context-renderer,
+                        body.fikr-watch ytm-pivot-bar-renderer,
+                        body.fikr-watch ytm-comments-entry-point-header-renderer,
+                        body.fikr-watch ytm-item-section-renderer,
+                        body.fikr-watch #below,
+                        body.fikr-watch #secondary,
+                        body.fikr-watch .ytm-watch-metadata { display:none !important; }
+                        body.fikr-watch ytm-player-page,
+                        body.fikr-watch ytm-watch,
+                        body.fikr-watch ytm-player,
+                        body.fikr-watch .player-container,
+                        body.fikr-watch .html5-video-player { display:block !important; width:100% !important; max-width:100% !important; min-width:0 !important; margin:0 !important; padding:0 !important; background:#000 !important; }
                         video { width:100% !important; height:100% !important; object-fit:contain !important; background:#000 !important; }
                     """.trimIndent()
                     val escaped = css.replace("\\", "\\\\").replace("'", "\\'")
