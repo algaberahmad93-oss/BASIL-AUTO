@@ -1,4 +1,5 @@
 name: Build Fikr Player ARMv7
+# Rebuild after automatic-play overlay handoff changes
 on:
   workflow_dispatch:
   push:
