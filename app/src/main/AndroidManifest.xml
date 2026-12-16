@@ -5,12 +5,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <application
         android:allowBackup="false"
-        android:label="مشغل فِكر"
+        android:label="Velo Float"
         android:icon="@drawable/ic_launcher"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity
-            android:name="com.basilauto.fikrplayer.MainActivity"
+            android:name="com.basilauto.velofloat.MainActivity"
             android:screenOrientation="unspecified"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="true">
@@ -20,7 +20,7 @@
             </intent-filter>
         </activity>
         <service
-            android:name="com.basilauto.fikrplayer.FloatingPlayerService"
+            android:name="com.basilauto.velofloat.FloatingPlayerService"
             android:exported="false"
             android:stopWithTask="false"
             android:foregroundServiceType="mediaPlayback"/>
