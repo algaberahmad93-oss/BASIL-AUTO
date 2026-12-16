@@ -3,7 +3,7 @@ name: Build Velo Float ARMv7
 on:
   workflow_dispatch:
   push:
-    branches: [ youtube-floating-pro ]
+    branches: [ youtube-floating-pro, velo-float-new ]
 jobs:
   build:
     runs-on: ubuntu-latest
