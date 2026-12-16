@@ -7,6 +7,7 @@ import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
+import android.content.pm.ServiceInfo
 import android.view.*
 import android.webkit.*
 import android.widget.FrameLayout
@@ -45,9 +46,14 @@ class FloatingPlayerService : Service() {
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, id) else Notification.Builder(this)
-        startForeground(41, builder.setContentTitle("مشغل فِكر")
+        val notification = builder.setContentTitle("مشغل فِكر")
             .setContentText("الفيديو يعمل في نافذة عائمة")
-            .setSmallIcon(android.R.drawable.ic_media_play).setOngoing(true).build())
+            .setSmallIcon(android.R.drawable.ic_media_play).setOngoing(true).build()
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(41, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        } else {
+            startForeground(41, notification)
+        }
     }
 
     private fun createPlayer() {
