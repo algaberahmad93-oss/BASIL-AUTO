@@ -61,7 +61,7 @@ class FloatingPlayerService : Service() {
                     MotionEvent.ACTION_MOVE -> {
                         val dx = ev.rawX - downX
                         val dy = ev.rawY - downY
-                        if (dy > dp(64) && dy > abs(dx) * 1.25f) {
+                        if (dy > dp(120) && dy > abs(dx) * 1.5f) {
                             dismissGesture = true
                             return true
                         }
@@ -71,10 +71,20 @@ class FloatingPlayerService : Service() {
             }
 
             override fun onTouchEvent(event: MotionEvent): Boolean {
-                if (dismissGesture && (event.actionMasked == MotionEvent.ACTION_UP ||
-                    event.actionMasked == MotionEvent.ACTION_CANCEL)) {
-                    dismissGesture = false
-                    stopSelf()
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_UP -> {
+                        val dy = event.rawY - downY
+                        val dx = event.rawX - downX
+                        val shouldDismiss = dismissGesture &&
+                            dy > dp(120) && dy > abs(dx) * 1.5f
+                        dismissGesture = false
+                        if (shouldDismiss) stopSelf()
+                    }
+                    MotionEvent.ACTION_CANCEL -> {
+                        // A child cancellation is part of normal touch dispatch.
+                        // It must never close the floating player.
+                        dismissGesture = false
+                    }
                 }
                 return true
             }
