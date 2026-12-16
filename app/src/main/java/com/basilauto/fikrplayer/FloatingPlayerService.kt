@@ -9,7 +9,9 @@ import android.os.Build
 import android.os.IBinder
 import android.view.*
 import android.webkit.*
-import android.widget.*
+import android.widget.FrameLayout
+import android.widget.TextView
+import kotlin.math.abs
 import kotlin.math.min
 
 class FloatingPlayerService : Service() {
@@ -17,8 +19,9 @@ class FloatingPlayerService : Service() {
     private var root: FrameLayout? = null
     private var player: WebView? = null
     private var params: WindowManager.LayoutParams? = null
-    private var startX = 0f
-    private var startY = 0f
+    private var downX = 0f
+    private var downY = 0f
+    private var dismissGesture = false
 
     override fun onCreate() {
         super.onCreate()
@@ -43,10 +46,39 @@ class FloatingPlayerService : Service() {
 
     private fun createPlayer() {
         val screenW = resources.displayMetrics.widthPixels
-        val w = min((screenW * 0.52f).toInt(), dp(440)).coerceAtLeast(dp(240))
+        // Compact landscape video-only window; keep a 16:9 viewport.
+        val w = min((screenW * 0.44f).toInt(), dp(360)).coerceAtLeast(dp(180))
         val h = (w * 9f / 16f).toInt()
 
-        val frame = FrameLayout(this).apply {
+        val frame = object : FrameLayout(this) {
+            override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+                when (ev.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = ev.rawX
+                        downY = ev.rawY
+                        dismissGesture = false
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val dx = ev.rawX - downX
+                        val dy = ev.rawY - downY
+                        if (dy > dp(64) && dy > abs(dx) * 1.25f) {
+                            dismissGesture = true
+                            return true
+                        }
+                    }
+                }
+                return dismissGesture
+            }
+
+            override fun onTouchEvent(event: MotionEvent): Boolean {
+                if (dismissGesture && (event.actionMasked == MotionEvent.ACTION_UP ||
+                    event.actionMasked == MotionEvent.ACTION_CANCEL)) {
+                    dismissGesture = false
+                    stopSelf()
+                }
+                return true
+            }
+        }.apply {
             setBackgroundColor(Color.BLACK)
             clipChildren = true
             clipToPadding = true
@@ -65,7 +97,6 @@ class FloatingPlayerService : Service() {
             settings.allowContentAccess = true
             settings.javaScriptCanOpenWindowsAutomatically = true
             settings.setSupportMultipleWindows(false)
-
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                     val host = r.url.host ?: return true
@@ -77,27 +108,15 @@ class FloatingPlayerService : Service() {
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
                     val css = """
-                        html, body { width:100% !important; max-width:100% !important; overflow-x:hidden !important; background:#000 !important; }
-                        video, .html5-video-player { max-width:100% !important; background:#000 !important; }
-                        video { width:100% !important; height:100% !important; object-fit:contain !important; }
-                        body.fikr-watch ytm-mobile-topbar-renderer,
-                        body.fikr-watch ytm-app-header-renderer,
-                        body.fikr-watch ytm-watch-metadata,
-                        body.fikr-watch ytm-slim-video-metadata-section-renderer,
-                        body.fikr-watch ytm-video-with-context-renderer,
-                        body.fikr-watch ytm-pivot-bar-renderer,
-                        body.fikr-watch ytm-comments-entry-point-header-renderer,
-                        body.fikr-watch ytm-item-section-renderer,
-                        body.fikr-watch #below,
-                        body.fikr-watch #secondary,
-                        body.fikr-watch .ytp-chrome-bottom,
-                        body.fikr-watch .ytp-chrome-top,
-                        body.fikr-watch .ytp-gradient-bottom,
-                        body.fikr-watch .ytp-gradient-top { display:none !important; }
-                        body.fikr-watch ytm-player-page,
-                        body.fikr-watch ytm-watch,
-                        body.fikr-watch ytm-player,
-                        body.fikr-watch .player-container { display:block !important; width:100% !important; max-width:100% !important; margin:0 !important; padding:0 !important; }
+                        html, body { width:100% !important; max-width:100% !important; min-width:0 !important; overflow-x:hidden !important; background:#000 !important; margin:0 !important; padding:0 !important; }
+                        ytm-mobile-topbar-renderer, ytm-app-header-renderer,
+                        ytm-watch-metadata, ytm-slim-video-metadata-section-renderer,
+                        ytm-video-with-context-renderer, ytm-pivot-bar-renderer,
+                        ytm-comments-entry-point-header-renderer, ytm-item-section-renderer,
+                        #below, #secondary, .ytm-watch-metadata { display:none !important; }
+                        ytm-player-page, ytm-watch, ytm-player, .player-container,
+                        .html5-video-player { display:block !important; width:100% !important; max-width:100% !important; min-width:0 !important; margin:0 !important; padding:0 !important; background:#000 !important; }
+                        video { width:100% !important; height:100% !important; object-fit:contain !important; background:#000 !important; }
                     """.trimIndent()
                     val escaped = css.replace("\\", "\\\\").replace("'", "\\'")
                     view.evaluateJavascript("""
@@ -110,7 +129,10 @@ class FloatingPlayerService : Service() {
                             s.textContent='$escaped';
                           }
                           apply();
-                          new MutationObserver(apply).observe(document.documentElement,{childList:true,subtree:true});
+                          if(!window.__fikrObserver){
+                            window.__fikrObserver=new MutationObserver(apply);
+                            window.__fikrObserver.observe(document.documentElement,{childList:true,subtree:true});
+                          }
                           window.addEventListener('popstate',apply);
                         })();
                     """.trimIndent(), null)
@@ -122,56 +144,35 @@ class FloatingPlayerService : Service() {
         player = web
         frame.addView(web, FrameLayout.LayoutParams(-1, -1))
 
-        // Small close control floats over the video; the rest of the window is video only.
         val close = TextView(this).apply {
             text = "×"
-            textSize = 25f
+            textSize = 23f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(0x99000000.toInt())
-                setStroke(dp(1), 0x55FFFFFF)
             }
-            elevation = dp(5).toFloat()
+            elevation = dp(4).toFloat()
             setOnClickListener { stopSelf() }
-            contentDescription = "إغلاق مشغل الفيديو"
+            contentDescription = "إغلاق"
         }
-        frame.addView(close, FrameLayout.LayoutParams(dp(34), dp(34), Gravity.TOP or Gravity.END).apply {
-            setMargins(0, dp(5), dp(5), 0)
+        frame.addView(close, FrameLayout.LayoutParams(dp(30), dp(30), Gravity.TOP or Gravity.END).apply {
+            setMargins(0, dp(3), dp(3), 0)
         })
 
         val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             else WindowManager.LayoutParams.TYPE_PHONE
         val flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
-            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
         params = WindowManager.LayoutParams(w, h, type, flags, PixelFormat.TRANSLUCENT).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = dp(12)
+            x = dp(8)
             y = dp(48)
         }
         root = frame
         wm.addView(frame, params)
-        web.setOnTouchListener { _, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    startX = event.rawX
-                    startY = event.rawY
-                    false
-                }
-                MotionEvent.ACTION_UP -> {
-                    val dx = event.rawX - startX
-                    val dy = event.rawY - startY
-                    if (dy > dp(90) && kotlin.math.abs(dy) > kotlin.math.abs(dx) * 1.25f) {
-                        stopSelf()
-                        true
-                    } else false
-                }
-                else -> false
-            }
-        }
         web.onResume()
         web.resumeTimers()
     }
