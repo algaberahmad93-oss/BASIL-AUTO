@@ -23,7 +23,6 @@
             android:name="com.basilauto.fikrplayer.FloatingPlayerService"
             android:exported="false"
             android:stopWithTask="false"
-            android:configChanges="orientation|screenSize"
             android:foregroundServiceType="mediaPlayback"/>
     </application>
 </manifest>
