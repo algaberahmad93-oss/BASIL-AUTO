@@ -90,7 +90,36 @@ class MainActivity : Activity() {
                   if(v.__fikrHooked) return;
                   v.__fikrHooked=true;
                   v.addEventListener('play',function(){
-                    try { FikrPlayer.onVideoPlay(location.href, v.currentTime || 0); } catch(e) {}
+                    try {
+                      // Turn the existing YouTube page into a video-only surface before
+                      // handing the SAME WebView to the overlay service.
+                      var node=v;
+                      while(node && node!==document.body && node.parentElement){
+                        Array.from(node.parentElement.children).forEach(function(sibling){
+                          if(sibling!==node) sibling.style.setProperty('display','none','important');
+                        });
+                        node=node.parentElement;
+                      }
+                      document.documentElement.style.setProperty('width','100%','important');
+                      document.documentElement.style.setProperty('height','100%','important');
+                      document.documentElement.style.setProperty('overflow','hidden','important');
+                      document.body.style.setProperty('margin','0','important');
+                      document.body.style.setProperty('padding','0','important');
+                      document.body.style.setProperty('width','100%','important');
+                      document.body.style.setProperty('height','100%','important');
+                      document.body.style.setProperty('overflow','hidden','important');
+                      document.body.style.setProperty('background','#000','important');
+                      v.style.setProperty('position','fixed','important');
+                      v.style.setProperty('inset','0','important');
+                      v.style.setProperty('width','100vw','important');
+                      v.style.setProperty('height','100vh','important');
+                      v.style.setProperty('max-width','none','important');
+                      v.style.setProperty('max-height','none','important');
+                      v.style.setProperty('object-fit','contain','important');
+                      v.style.setProperty('background','#000','important');
+                      v.style.setProperty('z-index','2147483647','important');
+                      FikrPlayer.onVideoPlay(location.href, v.currentTime || 0);
+                    } catch(e) {}
                   },{once:true});
                 });
               }
