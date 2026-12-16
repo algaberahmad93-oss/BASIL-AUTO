@@ -107,7 +107,7 @@ class FloatingPlayerService : Service() {
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
                     val resumeAt = initialPosition.coerceAtLeast(0.0)
-                    view.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){v.currentTime=$resumeAt;v.play().catch(function(){});}})();", null)
+                    view.evaluateJavascript("(function(){var n=0;var t=setInterval(function(){var v=document.querySelector('video');if(v){if(n===0){try{v.currentTime=$resumeAt;}catch(e){}}v.play().catch(function(){});if(!v.paused||n>30)clearInterval(t);}if(++n>40)clearInterval(t);},500);})();", null)
                     val css = """
                         body.fikr-watch, body.fikr-watch ytm-player-page, body.fikr-watch ytm-watch,
                         body.fikr-watch ytm-player, body.fikr-watch #player, body.fikr-watch #player-container,
