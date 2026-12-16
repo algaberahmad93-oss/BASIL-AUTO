@@ -1,4 +1,4 @@
-package com.basilauto.fikrplayer
+package com.basilauto.velofloat
 
 import android.app.*
 import android.content.Intent
@@ -37,16 +37,16 @@ class FloatingPlayerService : Service() {
     }
 
     private fun startAsForeground() {
-        val id = "fikr_player"
+        val id = "velo_float"
         if (Build.VERSION.SDK_INT >= 26) {
-            val channel = NotificationChannel(id, "مشغل فِكر", NotificationManager.IMPORTANCE_LOW)
+            val channel = NotificationChannel(id, "Velo Float", NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
         val closeIntent = Intent(this, FloatingPlayerService::class.java).setAction(ACTION_CLOSE)
         val pending = PendingIntent.getService(this, 42, closeIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, id) else Notification.Builder(this)
-        val notification = builder.setContentTitle("مشغل فِكر")
+        val notification = builder.setContentTitle("Velo Float")
             .setContentText("الفيديو يعمل في النافذة العائمة")
             .setSmallIcon(android.R.drawable.ic_media_play)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "إغلاق المشغل", pending)
@@ -130,6 +130,6 @@ class FloatingPlayerService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
-        private const val ACTION_CLOSE = "com.basilauto.fikrplayer.CLOSE"
+        private const val ACTION_CLOSE = "com.basilauto.velofloat.CLOSE"
     }
 }
