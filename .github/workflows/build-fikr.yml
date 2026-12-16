@@ -38,7 +38,12 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+        run: |
+          for attempt in 1 2 3; do
+            if gradle assembleDebug --stacktrace --max-workers=1; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then echo "Build failed; retrying after dependency-server backoff (attempt $attempt/3)"; sleep $((attempt * 30)); fi
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: Fikr-Player-ARMv7-APK
