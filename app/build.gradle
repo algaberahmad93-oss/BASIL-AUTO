@@ -3,14 +3,14 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 android {
-    namespace 'com.basilauto.fikrplayer'
+    namespace 'com.basilauto.velofloat'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.basilauto.fikrplayer'
+        applicationId 'com.basilauto.velofloat'
         minSdk 23
         targetSdk 28
-        versionCode 3
-        versionName '1.0.1'
+        versionCode 1
+        versionName '1.0.0'
         ndk { abiFilters 'armeabi-v7a' }
     }
     buildTypes { debug { }; release { minifyEnabled false } }
