@@ -31,6 +31,7 @@ class MainActivity : Activity() {
                 }
                 if (!url.startsWith("https://") || !(url.contains("youtube.com") || url.contains("youtu.be"))) return@runOnUiThread
                 transferRequested = true
+                browser.evaluateJavascript("document.querySelectorAll('video').forEach(function(v){v.pause();});", null)
                 val i = Intent(this@MainActivity, FloatingPlayerService::class.java).apply {
                     putExtra(FloatingPlayerService.EXTRA_URL, url)
                     putExtra(FloatingPlayerService.EXTRA_POSITION, position)
