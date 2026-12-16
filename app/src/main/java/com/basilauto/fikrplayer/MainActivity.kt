@@ -7,13 +7,22 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.view.View
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.Toast
+
+/**
+ * Holds the SAME WebView while it is re-parented from the browser Activity
+ * into the overlay window. This avoids reloading the watch page and losing playback.
+ */
+object PlayerTransfer {
+    @Volatile var webView: WebView? = null
+    fun take(): WebView? = webView.also { webView = null }
+}
 
 class MainActivity : Activity() {
     private lateinit var browser: WebView
@@ -31,11 +40,11 @@ class MainActivity : Activity() {
                 }
                 if (!url.startsWith("https://") || !(url.contains("youtube.com") || url.contains("youtu.be"))) return@runOnUiThread
                 transferRequested = true
-                browser.evaluateJavascript("document.querySelectorAll('video').forEach(function(v){v.pause();});", null)
-                val i = Intent(this@MainActivity, FloatingPlayerService::class.java).apply {
-                    putExtra(FloatingPlayerService.EXTRA_URL, url)
-                    putExtra(FloatingPlayerService.EXTRA_POSITION, position)
-                }
+                // Keep the original playing WebView alive; do NOT pause or reload the video.
+                (browser.parent as? ViewGroup)?.removeView(browser)
+                browser.removeJavascriptInterface("FikrPlayer")
+                PlayerTransfer.webView = browser
+                val i = Intent(this@MainActivity, FloatingPlayerService::class.java)
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
                 finish()
             }
@@ -47,7 +56,7 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
         browser = WebView(applicationContext).apply {
-            setBackgroundColor(Color.BLACK)
+            setBackgroundColor(Color.TRANSPARENT)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = true
@@ -92,7 +101,7 @@ class MainActivity : Activity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        browser.saveState(outState)
+        if (::browser.isInitialized && !transferRequested) browser.saveState(outState)
         super.onSaveInstanceState(outState)
     }
 
