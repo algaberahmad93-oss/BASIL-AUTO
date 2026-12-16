@@ -34,10 +34,21 @@ class FloatingPlayerService : Service() {
         super.onCreate()
         startAsForeground()
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
-        createPlayer()
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (root == null) {
+            val url = intent?.getStringExtra(EXTRA_URL) ?: "https://m.youtube.com/"
+            val position = intent?.getDoubleExtra(EXTRA_POSITION, 0.0) ?: 0.0
+            createPlayer(url, position)
+        }
+        return START_STICKY
+    }
+
+    companion object {
+        const val EXTRA_URL = "fikr.extra.URL"
+        const val EXTRA_POSITION = "fikr.extra.POSITION"
+    }
 
     private fun startAsForeground() {
         val id = "fikr_player"
@@ -56,7 +67,7 @@ class FloatingPlayerService : Service() {
         }
     }
 
-    private fun createPlayer() {
+    private fun createPlayer(initialUrl: String, initialPosition: Double) {
         val dm = resources.displayMetrics
         val screenW = dm.widthPixels
         val screenH = dm.heightPixels
@@ -77,7 +88,7 @@ class FloatingPlayerService : Service() {
             setLayerType(View.LAYER_TYPE_HARDWARE, null)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            settings.mediaPlaybackRequiresUserGesture = true
+            settings.mediaPlaybackRequiresUserGesture = false
             settings.loadsImagesAutomatically = true
             settings.useWideViewPort = false
             settings.loadWithOverviewMode = false
@@ -95,6 +106,8 @@ class FloatingPlayerService : Service() {
 
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
+                    val resumeAt = initialPosition.coerceAtLeast(0.0)
+                    view.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){v.currentTime=$resumeAt;v.play().catch(function(){});}})();", null)
                     val css = """
                         body.fikr-watch, body.fikr-watch ytm-player-page, body.fikr-watch ytm-watch,
                         body.fikr-watch ytm-player, body.fikr-watch #player, body.fikr-watch #player-container,
@@ -134,7 +147,7 @@ class FloatingPlayerService : Service() {
                 }
             }
             webChromeClient = WebChromeClient()
-            loadUrl("https://m.youtube.com/")
+            loadUrl(initialUrl)
         }
         player = web
         frame.addView(web, FrameLayout.LayoutParams(-1, -1))
