@@ -21,6 +21,9 @@ class FloatingPlayerService : Service() {
     private var params: WindowManager.LayoutParams? = null
     private var downX = 0f
     private var downY = 0f
+    private var startWindowX = 0
+    private var startWindowY = 0
+    private var movingWindow = false
     private var dismissGesture = false
 
     override fun onCreate() {
@@ -56,6 +59,9 @@ class FloatingPlayerService : Service() {
                     MotionEvent.ACTION_DOWN -> {
                         downX = ev.rawX
                         downY = ev.rawY
+                        startWindowX = params?.x ?: 0
+                        startWindowY = params?.y ?: 0
+                        movingWindow = false
                         dismissGesture = false
                     }
                     MotionEvent.ACTION_MOVE -> {
@@ -65,25 +71,42 @@ class FloatingPlayerService : Service() {
                             dismissGesture = true
                             return true
                         }
+                        if (abs(dx) > dp(8) || abs(dy) > dp(8)) {
+                            movingWindow = true
+                            return true
+                        }
                     }
                 }
-                return dismissGesture
+                return dismissGesture || movingWindow
             }
 
             override fun onTouchEvent(event: MotionEvent): Boolean {
                 when (event.actionMasked) {
+                    MotionEvent.ACTION_MOVE -> {
+                        val dx = (event.rawX - downX).toInt()
+                        val dy = (event.rawY - downY).toInt()
+                        if (!dismissGesture && movingWindow) {
+                            params?.let {
+                                val maxX = (resources.displayMetrics.widthPixels - it.width).coerceAtLeast(0)
+                                val maxY = (resources.displayMetrics.heightPixels - it.height).coerceAtLeast(0)
+                                it.x = (startWindowX + dx).coerceIn(0, maxX)
+                                it.y = (startWindowY + dy).coerceIn(0, maxY)
+                                try { wm.updateViewLayout(this, it) } catch (_: Exception) { }
+                            }
+                        }
+                    }
                     MotionEvent.ACTION_UP -> {
                         val dy = event.rawY - downY
                         val dx = event.rawX - downX
                         val shouldDismiss = dismissGesture &&
                             dy > dp(120) && dy > abs(dx) * 1.5f
                         dismissGesture = false
+                        movingWindow = false
                         if (shouldDismiss) stopSelf()
                     }
                     MotionEvent.ACTION_CANCEL -> {
-                        // A child cancellation is part of normal touch dispatch.
-                        // It must never close the floating player.
                         dismissGesture = false
+                        movingWindow = false
                     }
                 }
                 return true
@@ -118,23 +141,18 @@ class FloatingPlayerService : Service() {
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
                     val css = """
-                        html, body { width:100% !important; max-width:100% !important; min-width:0 !important; overflow-x:hidden !important; background:#000 !important; margin:0 !important; padding:0 !important; }
-                        body.fikr-watch ytm-mobile-topbar-renderer,
-                        body.fikr-watch ytm-app-header-renderer,
-                        body.fikr-watch ytm-watch-metadata,
-                        body.fikr-watch ytm-slim-video-metadata-section-renderer,
-                        body.fikr-watch ytm-video-with-context-renderer,
-                        body.fikr-watch ytm-pivot-bar-renderer,
-                        body.fikr-watch ytm-comments-entry-point-header-renderer,
-                        body.fikr-watch ytm-item-section-renderer,
-                        body.fikr-watch #below,
-                        body.fikr-watch #secondary,
-                        body.fikr-watch .ytm-watch-metadata { display:none !important; }
-                        body.fikr-watch ytm-player-page,
-                        body.fikr-watch ytm-watch,
-                        body.fikr-watch ytm-player,
-                        body.fikr-watch .player-container,
-                        body.fikr-watch .html5-video-player { display:block !important; width:100% !important; max-width:100% !important; min-width:0 !important; margin:0 !important; padding:0 !important; background:#000 !important; }
+                        html, body { width:100% !important; height:100% !important; min-width:0 !important; min-height:0 !important; overflow:hidden !important; background:#000 !important; margin:0 !important; padding:0 !important; }
+                        ytm-mobile-topbar-renderer, ytm-app-header-renderer, ytm-pivot-bar-renderer,
+                        ytm-watch-metadata, ytm-slim-video-metadata-section-renderer,
+                        ytm-video-with-context-renderer, ytm-comments-entry-point-header-renderer,
+                        ytm-item-section-renderer, ytm-engagement-panel-section-list-renderer,
+                        ytm-reel-shelf-renderer, #below, #secondary, .slim-video-metadata-section,
+                        .ytm-watch-metadata, .comments, ytm-video-description-header-renderer { display:none !important; }
+                        ytm-player-page, ytm-watch, ytm-player, #player, #player-container,
+                        .player-container, .html5-video-player { display:block !important; width:100% !important;
+                        height:100% !important; max-width:100% !important; min-width:0 !important;
+                        min-height:0 !important; margin:0 !important; padding:0 !important;
+                        overflow:hidden !important; background:#000 !important; }
                         video { width:100% !important; height:100% !important; object-fit:contain !important; background:#000 !important; }
                     """.trimIndent()
                     val escaped = css.replace("\\", "\\\\").replace("'", "\\'")
