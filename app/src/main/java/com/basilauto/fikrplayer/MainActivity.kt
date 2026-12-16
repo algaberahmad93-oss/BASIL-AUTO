@@ -83,44 +83,19 @@ class MainActivity : Activity() {
     private fun installPlayDetector(view: WebView) {
         view.evaluateJavascript("""
             (function(){
-              if(window.__fikrPlayWatch) return;
-              window.__fikrPlayWatch=true;
+              if(window.__veloPlayWatch) return;
+              window.__veloPlayWatch=true;
               function hook(){
                 document.querySelectorAll('video').forEach(function(v){
-                  if(v.__fikrHooked) return;
-                  v.__fikrHooked=true;
+                  if(v.__veloHooked) return;
+                  v.__veloHooked=true;
                   v.addEventListener('play',function(){
                     try {
-                      // Turn the existing YouTube page into a video-only surface before
-                      // handing the SAME WebView to the overlay service.
-                      var node=v;
-                      while(node && node!==document.body && node.parentElement){
-                        Array.from(node.parentElement.children).forEach(function(sibling){
-                          if(sibling!==node) sibling.style.setProperty('display','none','important');
-                        });
-                        node=node.parentElement;
-                      }
-                      document.documentElement.style.setProperty('width','100%','important');
-                      document.documentElement.style.setProperty('height','100%','important');
-                      document.documentElement.style.setProperty('overflow','hidden','important');
-                      document.body.style.setProperty('margin','0','important');
-                      document.body.style.setProperty('padding','0','important');
-                      document.body.style.setProperty('width','100%','important');
-                      document.body.style.setProperty('height','100%','important');
-                      document.body.style.setProperty('overflow','hidden','important');
-                      document.body.style.setProperty('background','#000','important');
-                      v.style.setProperty('position','fixed','important');
-                      v.style.setProperty('inset','0','important');
-                      v.style.setProperty('width','100vw','important');
-                      v.style.setProperty('height','100vh','important');
-                      v.style.setProperty('max-width','none','important');
-                      v.style.setProperty('max-height','none','important');
-                      v.style.setProperty('object-fit','contain','important');
-                      v.style.setProperty('background','#000','important');
-                      v.style.setProperty('z-index','2147483647','important');
+                      // Do not rewrite YouTube's video DOM/CSS: doing so can detach
+                      // its compositor surface and leave a black overlay.
                       VeloPlayer.onVideoPlay(location.href, v.currentTime || 0);
                     } catch(e) {}
-                  },{once:true});
+                  });
                 });
               }
               hook();
