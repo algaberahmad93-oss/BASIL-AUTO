@@ -1,4 +1,4 @@
-package com.basilauto.fikrplayer
+package com.basilauto.velofloat
 
 import android.app.Activity
 import android.content.Intent
@@ -42,7 +42,7 @@ class MainActivity : Activity() {
                 transferRequested = true
                 // Keep the original playing WebView alive; do NOT pause or reload the video.
                 (browser.parent as? ViewGroup)?.removeView(browser)
-                browser.removeJavascriptInterface("FikrPlayer")
+                browser.removeJavascriptInterface("VeloPlayer")
                 PlayerTransfer.webView = browser
                 val i = Intent(this@MainActivity, FloatingPlayerService::class.java)
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
@@ -66,7 +66,7 @@ class MainActivity : Activity() {
             settings.javaScriptCanOpenWindowsAutomatically = true
             settings.setSupportMultipleWindows(false)
             settings.userAgentString = settings.userAgentString.replace("; wv", "")
-            addJavascriptInterface(PlayBridge(), "FikrPlayer")
+            addJavascriptInterface(PlayBridge(), "VeloPlayer")
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String) {
@@ -118,7 +118,7 @@ class MainActivity : Activity() {
                       v.style.setProperty('object-fit','contain','important');
                       v.style.setProperty('background','#000','important');
                       v.style.setProperty('z-index','2147483647','important');
-                      FikrPlayer.onVideoPlay(location.href, v.currentTime || 0);
+                      VeloPlayer.onVideoPlay(location.href, v.currentTime || 0);
                     } catch(e) {}
                   },{once:true});
                 });
