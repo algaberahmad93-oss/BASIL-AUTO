@@ -90,17 +90,17 @@ class FloatingPlayerService : Service() {
         addControl(bar, "⛶") { toggleFullScreen() }
         addControl(bar, "+") { resize(1.18f) }
         addControl(bar, "−") { resize(0.84f) }
-        addControl(bar, "≡") { bar.visibility = View.GONE }
+        val dragHandle = addControl(bar, "↕") { }
         val barParams = FrameLayout.LayoutParams(-1, dp(36), Gravity.TOP)
         frame.addView(bar, barParams)
-        bar.setOnTouchListener { _, event ->
+        dragHandle.setOnTouchListener { _, event ->
             val lp = params ?: return@setOnTouchListener false
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> { dragX = event.rawX; dragY = event.rawY; startX = lp.x; startY = lp.y; true }
                 MotionEvent.ACTION_MOVE -> {
                     lp.x = startX + (event.rawX - dragX).toInt()
                     lp.y = startY + (event.rawY - dragY).toInt()
-                    try { wm.updateViewLayout(root, lp) } catch (_: Exception) {}
+                    root?.let { try { wm.updateViewLayout(it, lp) } catch (_: Exception) {} }
                     true
                 }
                 else -> false
@@ -130,7 +130,7 @@ class FloatingPlayerService : Service() {
     private var startX = 0
     private var startY = 0
 
-    private fun addControl(bar: LinearLayout, label: String, action: () -> Unit) {
+    private fun addControl(bar: LinearLayout, label: String, action: () -> Unit): TextView {
         val button = TextView(this).apply {
             text = label
             textSize = 20f
@@ -140,6 +140,7 @@ class FloatingPlayerService : Service() {
             setOnClickListener { action() }
         }
         bar.addView(button, LinearLayout.LayoutParams(0, -1, 1f))
+        return button
     }
 
     private fun toggleFullScreen() {
