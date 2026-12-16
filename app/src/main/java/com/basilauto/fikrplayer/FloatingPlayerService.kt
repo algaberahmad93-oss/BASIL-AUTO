@@ -198,8 +198,6 @@ class FloatingPlayerService : Service() {
                 isFullscreen = false
                 resizeHandle?.visibility = View.VISIBLE
             }
-            updateButtonLabel(full, if (isFullscreen) "⤢" else "⛶")
-            full.contentDescription = if (isFullscreen) "العودة للنافذة الصغيرة" else "ملء الشاشة"
             updateWindow(frame)
         }
         bar.addView(full, LinearLayout.LayoutParams(dp(34), toolbarH))
