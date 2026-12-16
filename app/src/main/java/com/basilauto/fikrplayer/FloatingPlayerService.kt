@@ -10,8 +10,10 @@ import android.os.IBinder
 import android.view.*
 import android.webkit.*
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
 
 class FloatingPlayerService : Service() {
@@ -19,17 +21,13 @@ class FloatingPlayerService : Service() {
     private var root: FrameLayout? = null
     private var player: WebView? = null
     private var params: WindowManager.LayoutParams? = null
-    private var downX = 0f
-    private var downY = 0f
-    private var startWindowX = 0
-    private var startWindowY = 0
-    private var movingWindow = false
-    private var dismissGesture = false
     private var isFullscreen = false
     private var compactWidth = 0
     private var compactHeight = 0
     private var compactX = 0
     private var compactY = 0
+    private var toolbar: LinearLayout? = null
+    private var resizeHandle: TextView? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -53,72 +51,16 @@ class FloatingPlayerService : Service() {
     }
 
     private fun createPlayer() {
-        val screenW = resources.displayMetrics.widthPixels
-        // Compact landscape video-only window; keep a 16:9 viewport.
+        val dm = resources.displayMetrics
+        val screenW = dm.widthPixels
+        val screenH = dm.heightPixels
+        val toolbarH = dp(30)
         val w = min((screenW * 0.44f).toInt(), dp(360)).coerceAtLeast(dp(180))
-        val h = (w * 9f / 16f).toInt()
+        val videoH = (w * 9f / 16f).toInt()
         compactWidth = w
-        compactHeight = h
+        compactHeight = videoH + toolbarH
 
-        val frame = object : FrameLayout(this) {
-            override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-                when (ev.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        downX = ev.rawX
-                        downY = ev.rawY
-                        startWindowX = params?.x ?: 0
-                        startWindowY = params?.y ?: 0
-                        movingWindow = false
-                        dismissGesture = false
-                    }
-                    MotionEvent.ACTION_MOVE -> {
-                        val dx = ev.rawX - downX
-                        val dy = ev.rawY - downY
-                        if (dy > dp(120) && dy > abs(dx) * 1.5f) {
-                            dismissGesture = true
-                            return true
-                        }
-                        if (abs(dx) > dp(8) || abs(dy) > dp(8)) {
-                            movingWindow = true
-                            return true
-                        }
-                    }
-                }
-                return dismissGesture || movingWindow
-            }
-
-            override fun onTouchEvent(event: MotionEvent): Boolean {
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_MOVE -> {
-                        val dx = (event.rawX - downX).toInt()
-                        val dy = (event.rawY - downY).toInt()
-                        if (!dismissGesture && movingWindow) {
-                            params?.let {
-                                val maxX = (resources.displayMetrics.widthPixels - it.width).coerceAtLeast(0)
-                                val maxY = (resources.displayMetrics.heightPixels - it.height).coerceAtLeast(0)
-                                it.x = (startWindowX + dx).coerceIn(0, maxX)
-                                it.y = (startWindowY + dy).coerceIn(0, maxY)
-                                try { wm.updateViewLayout(this, it) } catch (_: Exception) { }
-                            }
-                        }
-                    }
-                    MotionEvent.ACTION_UP -> {
-                        val dy = event.rawY - downY
-                        val dx = event.rawX - downX
-                        val shouldDismiss = dismissGesture &&
-                            dy > dp(120) && dy > abs(dx) * 1.5f
-                        dismissGesture = false
-                        movingWindow = false
-                        if (shouldDismiss) stopSelf()
-                    }
-                    MotionEvent.ACTION_CANCEL -> {
-                        dismissGesture = false
-                        movingWindow = false
-                    }
-                }
-                return true
-            }
-        }.apply {
+        val frame = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
             clipChildren = true
             clipToPadding = true
@@ -191,65 +133,84 @@ class FloatingPlayerService : Service() {
         player = web
         frame.addView(web, FrameLayout.LayoutParams(-1, -1))
 
-        val close = TextView(this).apply {
-            text = "×"
-            textSize = 23f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(3), 0, dp(3), 0)
             background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(0x99000000.toInt())
+                setColor(0xE6000000.toInt())
+                cornerRadius = dp(3).toFloat()
             }
-            elevation = dp(4).toFloat()
-            setOnClickListener { stopSelf() }
-            contentDescription = "إغلاق"
+            elevation = dp(5).toFloat()
         }
-        frame.addView(close, FrameLayout.LayoutParams(dp(30), dp(30), Gravity.TOP or Gravity.END).apply {
-            setMargins(0, dp(3), dp(3), 0)
-        })
+        toolbar = bar
 
-        val fullscreen = TextView(this).apply {
-            text = "⛶"
-            textSize = 21f
-            setTextColor(Color.WHITE)
+        val drag = TextView(this).apply {
+            text = "⠿"
+            textSize = 19f
             gravity = Gravity.CENTER
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x99000000.toInt()) }
-            elevation = dp(4).toFloat()
-            contentDescription = "ملء الشاشة"
-            setOnClickListener {
-                val p = params ?: return@setOnClickListener
-                if (!isFullscreen) {
-                    compactX = p.x
-                    compactY = p.y
-                    p.width = WindowManager.LayoutParams.MATCH_PARENT
-                    p.height = WindowManager.LayoutParams.MATCH_PARENT
-                    p.x = 0
-                    p.y = 0
-                    isFullscreen = true
-                    text = "⤢"
-                    contentDescription = "العودة للنافذة الصغيرة"
-                } else {
-                    p.width = compactWidth
-                    p.height = compactHeight
-                    p.x = compactX
-                    p.y = compactY
-                    isFullscreen = false
-                    text = "⛶"
-                    contentDescription = "ملء الشاشة"
-                }
-                try { wm.updateViewLayout(frame, p) } catch (_: Exception) { }
-            }
+            setTextColor(Color.WHITE)
+            contentDescription = "تحريك النافذة"
+            setOnTouchListener { _, event -> handleDrag(event); true }
         }
-        frame.addView(fullscreen, FrameLayout.LayoutParams(dp(30), dp(30), Gravity.TOP or Gravity.START).apply {
-            setMargins(dp(3), dp(3), 0, 0)
-        })
+        bar.addView(drag, LinearLayout.LayoutParams(dp(42), toolbarH))
+
+        val spacer = View(this)
+        bar.addView(spacer, LinearLayout.LayoutParams(0, 1, 1f))
+
+        val full = makeButton("⛶", "ملء الشاشة") {
+            val p = params ?: return@makeButton
+            if (!isFullscreen) {
+                compactX = p.x
+                compactY = p.y
+                compactWidth = p.width
+                compactHeight = p.height
+                p.width = WindowManager.LayoutParams.MATCH_PARENT
+                p.height = WindowManager.LayoutParams.MATCH_PARENT
+                p.x = 0
+                p.y = 0
+                isFullscreen = true
+                resizeHandle?.visibility = View.GONE
+            } else {
+                p.width = compactWidth
+                p.height = compactHeight
+                p.x = compactX.coerceIn(0, (screenW - p.width).coerceAtLeast(0))
+                p.y = compactY.coerceIn(0, (screenH - p.height).coerceAtLeast(0))
+                isFullscreen = false
+                resizeHandle?.visibility = View.VISIBLE
+            }
+            updateButtonLabel(full, if (isFullscreen) "⤢" else "⛶")
+            full.contentDescription = if (isFullscreen) "العودة للنافذة الصغيرة" else "ملء الشاشة"
+            updateWindow(frame)
+        }
+        bar.addView(full, LinearLayout.LayoutParams(dp(34), toolbarH))
+
+        val close = makeButton("×", "إغلاق") { stopSelf() }
+        bar.addView(close, LinearLayout.LayoutParams(dp(34), toolbarH))
+        frame.addView(bar, FrameLayout.LayoutParams(-1, toolbarH, Gravity.TOP))
+
+        val grip = TextView(this).apply {
+            text = "◢"
+            textSize = 19f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = GradientDrawable().apply {
+                setColor(0x99000000.toInt())
+                cornerRadius = dp(3).toFloat()
+            }
+            elevation = dp(5).toFloat()
+            contentDescription = "تغيير حجم النافذة"
+            setOnTouchListener { _, event -> handleResize(event); true }
+        }
+        resizeHandle = grip
+        frame.addView(grip, FrameLayout.LayoutParams(dp(30), dp(30), Gravity.BOTTOM or Gravity.END))
 
         val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             else WindowManager.LayoutParams.TYPE_PHONE
         val flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
-        params = WindowManager.LayoutParams(w, h, type, flags, PixelFormat.TRANSLUCENT).apply {
+        params = WindowManager.LayoutParams(w, compactHeight, type, flags, PixelFormat.TRANSLUCENT).apply {
             gravity = Gravity.TOP or Gravity.START
             x = dp(8)
             y = dp(48)
@@ -258,6 +219,82 @@ class FloatingPlayerService : Service() {
         wm.addView(frame, params)
         web.onResume()
         web.resumeTimers()
+    }
+
+    private var gestureRawX = 0f
+    private var gestureRawY = 0f
+    private var gestureStartX = 0
+    private var gestureStartY = 0
+    private var gestureStartW = 0
+    private var gestureStartH = 0
+
+    private fun handleDrag(event: MotionEvent) {
+        val p = params ?: return
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                gestureRawX = event.rawX
+                gestureRawY = event.rawY
+                gestureStartX = p.x
+                gestureStartY = p.y
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (isFullscreen) return
+                val maxX = (resources.displayMetrics.widthPixels - p.width).coerceAtLeast(0)
+                val maxY = (resources.displayMetrics.heightPixels - p.height).coerceAtLeast(0)
+                p.x = (gestureStartX + (event.rawX - gestureRawX).toInt()).coerceIn(0, maxX)
+                p.y = (gestureStartY + (event.rawY - gestureRawY).toInt()).coerceIn(0, maxY)
+                updateWindow(root)
+            }
+        }
+    }
+
+    private fun handleResize(event: MotionEvent) {
+        val p = params ?: return
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                gestureRawX = event.rawX
+                gestureRawY = event.rawY
+                gestureStartW = p.width
+                gestureStartH = p.height
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (isFullscreen) return
+                val dm = resources.displayMetrics
+                val maxW = (dm.widthPixels - p.x).coerceAtLeast(dp(180))
+                val maxH = (dm.heightPixels - p.y).coerceAtLeast(dp(130))
+                val newW = (gestureStartW + (event.rawX - gestureRawX).toInt()).coerceIn(dp(180), maxW)
+                val videoH = (newW * 9f / 16f).toInt()
+                p.width = newW
+                p.height = videoH + dp(30)
+                compactWidth = p.width
+                compactHeight = p.height
+                updateWindow(root)
+            }
+        }
+    }
+
+    private fun updateWindow(view: View?) {
+        if (view == null) return
+        try { params?.let { wm.updateViewLayout(view, it) } } catch (_: Exception) { }
+    }
+
+    private fun makeButton(symbol: String, description: String, action: () -> Unit): TextView {
+        return TextView(this).apply {
+            text = symbol
+            textSize = 21f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(0x99000000.toInt())
+                cornerRadius = dp(3).toFloat()
+            }
+            contentDescription = description
+            setOnClickListener { action() }
+        }
+    }
+
+    private fun updateButtonLabel(button: TextView, label: String) {
+        button.text = label
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
