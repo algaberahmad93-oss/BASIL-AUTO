@@ -9,10 +9,13 @@ import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.webkit.WebView
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
 
 class FloatingPlayerService : Service() {
     private lateinit var wm: WindowManager
@@ -20,6 +23,9 @@ class FloatingPlayerService : Service() {
     private var player: WebView? = null
     private var params: WindowManager.LayoutParams? = null
     private var fullScreen = false
+    private var controls: LinearLayout? = null
+    private var savedWidth = 0
+    private var savedHeight = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -56,7 +62,6 @@ class FloatingPlayerService : Service() {
     }
 
     private fun createPlayer() {
-        // Reuse the exact WebView that is already playing. Never open a second YouTube page.
         val web = PlayerTransfer.take() ?: WebView(applicationContext).apply {
             setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = true
@@ -75,8 +80,34 @@ class FloatingPlayerService : Service() {
             clipToPadding = true
             addView(web, FrameLayout.LayoutParams(-1, -1))
         }
-        root = frame
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(0x99000000.toInt())
+            gravity = Gravity.CENTER
+        }
+        controls = bar
+        addControl(bar, "×") { stopSelf() }
+        addControl(bar, "⛶") { toggleFullScreen() }
+        addControl(bar, "+") { resize(1.18f) }
+        addControl(bar, "−") { resize(0.84f) }
+        addControl(bar, "≡") { bar.visibility = View.GONE }
+        val barParams = FrameLayout.LayoutParams(-1, dp(36), Gravity.TOP)
+        frame.addView(bar, barParams)
+        bar.setOnTouchListener { _, event ->
+            val lp = params ?: return@setOnTouchListener false
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> { dragX = event.rawX; dragY = event.rawY; startX = lp.x; startY = lp.y; true }
+                MotionEvent.ACTION_MOVE -> {
+                    lp.x = startX + (event.rawX - dragX).toInt()
+                    lp.y = startY + (event.rawY - dragY).toInt()
+                    try { wm.updateViewLayout(root, lp) } catch (_: Exception) {}
+                    true
+                }
+                else -> false
+            }
+        }
         val (w, h) = compactSize()
+        savedWidth = w; savedHeight = h
         val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             else WindowManager.LayoutParams.TYPE_PHONE
         params = WindowManager.LayoutParams(
@@ -88,17 +119,60 @@ class FloatingPlayerService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = 0
-            y = 0
+            x = 0; y = 0
         }
+        root = frame
         wm.addView(frame, params)
+    }
+
+    private var dragX = 0f
+    private var dragY = 0f
+    private var startX = 0
+    private var startY = 0
+
+    private fun addControl(bar: LinearLayout, label: String, action: () -> Unit) {
+        val button = TextView(this).apply {
+            text = label
+            textSize = 20f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(dp(10), 0, dp(10), 0)
+            setOnClickListener { action() }
+        }
+        bar.addView(button, LinearLayout.LayoutParams(0, -1, 1f))
+    }
+
+    private fun toggleFullScreen() {
+        val lp = params ?: return
+        if (!fullScreen) {
+            savedWidth = lp.width; savedHeight = lp.height
+            lp.width = WindowManager.LayoutParams.MATCH_PARENT
+            lp.height = WindowManager.LayoutParams.MATCH_PARENT
+            lp.gravity = Gravity.TOP or Gravity.START
+            lp.x = 0; lp.y = 0
+            fullScreen = true
+        } else {
+            lp.width = savedWidth.coerceAtLeast(dp(180))
+            lp.height = savedHeight.coerceAtLeast(dp(100))
+            lp.gravity = Gravity.TOP or Gravity.START
+            fullScreen = false
+        }
+        root?.let { try { wm.updateViewLayout(it, lp) } catch (_: Exception) {} }
+    }
+
+    private fun resize(factor: Float) {
+        if (fullScreen) return
+        val lp = params ?: return
+        lp.width = (lp.width * factor).toInt().coerceIn(dp(180), resources.displayMetrics.widthPixels)
+        lp.height = lp.width * 9 / 16
+        savedWidth = lp.width; savedHeight = lp.height
+        root?.let { try { wm.updateViewLayout(it, lp) } catch (_: Exception) {} }
     }
 
     private fun compactSize(): Pair<Int, Int> {
         val dm = resources.displayMetrics
-        val w = (dm.widthPixels * 0.52f).toInt().coerceAtLeast(dp(160))
-        // Keep a 16:9 video surface in either device orientation.
-        return w to (w * 9 / 16)
+        val w = (dm.widthPixels * 0.52f).toInt().coerceAtLeast(dp(180))
+        return w to (w * 9 / 16 + dp(36))
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
@@ -107,8 +181,8 @@ class FloatingPlayerService : Service() {
         super.onConfigurationChanged(newConfig)
         if (!fullScreen) {
             val (w, h) = compactSize()
-            params?.width = w
-            params?.height = h
+            params?.width = w; params?.height = h
+            savedWidth = w; savedHeight = h
             root?.let { try { wm.updateViewLayout(it, params) } catch (_: Exception) {} }
         }
     }
@@ -121,8 +195,7 @@ class FloatingPlayerService : Service() {
             player?.destroy()
         } catch (_: Exception) {}
         try { root?.let { wm.removeView(it) } } catch (_: Exception) {}
-        root = null
-        player = null
+        root = null; player = null
         stopForeground(true)
         super.onDestroy()
     }
