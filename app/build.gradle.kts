@@ -13,6 +13,9 @@ android {
         targetSdk = 35
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0.${System.getenv("GITHUB_RUN_NUMBER") ?: "1"}"
+        ndk {
+            abiFilters += listOf("armeabi-v7a")
+        }
     }
 
     signingConfigs {
