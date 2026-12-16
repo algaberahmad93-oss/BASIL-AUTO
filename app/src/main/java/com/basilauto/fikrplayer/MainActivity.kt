@@ -1,27 +1,109 @@
 package com.basilauto.fikrplayer
+
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.graphics.Color
-import android.view.Gravity
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
+import android.view.View
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.Toast
+
 class MainActivity : Activity() {
- override fun onCreate(savedInstanceState: Bundle?) {
-  super.onCreate(savedInstanceState)
-  val layout=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER; setPadding(28,24,28,24); setBackgroundColor(Color.rgb(13,20,25)) }
-  val title=TextView(this).apply { text="مشغل فِكر"; textSize=30f; setTextColor(Color.rgb(231,196,123)); gravity=Gravity.CENTER }
-  val info=TextView(this).apply { text="مشغّل فيديو مستطيل بلا إطار لشاشة السيارة"; textSize=17f; setTextColor(Color.LTGRAY); gravity=Gravity.CENTER; setPadding(0,14,0,24) }
-  val launch=Button(this).apply {
-   text="فتح المشغّل العائم"
-   setOnClickListener {
-    if (!Settings.canDrawOverlays(this@MainActivity)) startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:$packageName")))
-    else { val i=Intent(this@MainActivity,FloatingPlayerService::class.java); if(android.os.Build.VERSION.SDK_INT>=26) startForegroundService(i) else startService(i); finish() }
-   }
-  }
-  layout.addView(title); layout.addView(info); layout.addView(launch); setContentView(layout)
- }
+    private lateinit var browser: WebView
+    private var transferRequested = false
+
+    inner class PlayBridge {
+        @JavascriptInterface
+        fun onVideoPlay(url: String, position: Double) {
+            runOnUiThread {
+                if (transferRequested) return@runOnUiThread
+                if (!Settings.canDrawOverlays(this@MainActivity)) {
+                    Toast.makeText(this@MainActivity, "اسمح بعرض النوافذ فوق التطبيقات، ثم اضغط تشغيل مرة أخرى", Toast.LENGTH_LONG).show()
+                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                    return@runOnUiThread
+                }
+                if (!url.startsWith("https://") || !(url.contains("youtube.com") || url.contains("youtu.be"))) return@runOnUiThread
+                transferRequested = true
+                val i = Intent(this@MainActivity, FloatingPlayerService::class.java).apply {
+                    putExtra(FloatingPlayerService.EXTRA_URL, url)
+                    putExtra(FloatingPlayerService.EXTRA_POSITION, position)
+                }
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
+                finish()
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = Color.BLACK
+        window.navigationBarColor = Color.BLACK
+        browser = WebView(applicationContext).apply {
+            setBackgroundColor(Color.BLACK)
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = true
+            settings.loadsImagesAutomatically = true
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+            settings.javaScriptCanOpenWindowsAutomatically = true
+            settings.setSupportMultipleWindows(false)
+            settings.userAgentString = settings.userAgentString.replace("; wv", "")
+            addJavascriptInterface(PlayBridge(), "FikrPlayer")
+            webChromeClient = WebChromeClient()
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String) {
+                    super.onPageFinished(view, url)
+                    installPlayDetector(view)
+                }
+            }
+        }
+        setContentView(FrameLayout(this).apply { addView(browser, FrameLayout.LayoutParams(-1, -1)) })
+        if (savedInstanceState == null) browser.loadUrl("https://m.youtube.com/")
+        else browser.restoreState(savedInstanceState)
+    }
+
+    private fun installPlayDetector(view: WebView) {
+        view.evaluateJavascript("""
+            (function(){
+              if(window.__fikrPlayWatch) return;
+              window.__fikrPlayWatch=true;
+              function hook(){
+                document.querySelectorAll('video').forEach(function(v){
+                  if(v.__fikrHooked) return;
+                  v.__fikrHooked=true;
+                  v.addEventListener('play',function(){
+                    try { FikrPlayer.onVideoPlay(location.href, v.currentTime || 0); } catch(e) {}
+                  },{once:true});
+                });
+              }
+              hook();
+              new MutationObserver(hook).observe(document.documentElement,{childList:true,subtree:true});
+            })();
+        """.trimIndent(), null)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        browser.saveState(outState)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onBackPressed() {
+        if (::browser.isInitialized && browser.canGoBack()) browser.goBack() else super.onBackPressed()
+    }
+
+    override fun onDestroy() {
+        if (::browser.isInitialized && !transferRequested) {
+            browser.stopLoading()
+            browser.destroy()
+        }
+        super.onDestroy()
+    }
 }
