@@ -10,22 +10,28 @@ import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
-import android.view.View
 import android.view.WindowManager
 import android.webkit.WebView
 import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.TextView
+import kotlin.math.hypot
 
+/** Borderless video surface. Gestures: long-press drag, pinch resize, double-tap fullscreen. */
 class FloatingPlayerService : Service() {
     private lateinit var wm: WindowManager
     private var root: FrameLayout? = null
     private var player: WebView? = null
     private var params: WindowManager.LayoutParams? = null
     private var fullScreen = false
-    private var controls: LinearLayout? = null
     private var savedWidth = 0
     private var savedHeight = 0
+    private var downX = 0f
+    private var downY = 0f
+    private var startX = 0
+    private var startY = 0
+    private var downTime = 0L
+    private var lastTap = 0L
+    private var pinchDistance = 0f
+    private var pinchWidth = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -74,40 +80,20 @@ class FloatingPlayerService : Service() {
         web.resumeTimers()
         player = web
 
-        val frame = FrameLayout(this).apply {
+        val surface = FrameLayout(this).apply {
             setBackgroundColor(Color.TRANSPARENT)
             clipChildren = true
             clipToPadding = true
             addView(web, FrameLayout.LayoutParams(-1, -1))
         }
-        val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(0x99000000.toInt())
-            gravity = Gravity.CENTER
+        surface.setOnTouchListener { _, event ->
+            handleGesture(event)
+            false // let YouTube/WebView receive normal taps and playback controls
         }
-        controls = bar
-        addControl(bar, "×") { stopSelf() }
-        addControl(bar, "⛶") { toggleFullScreen() }
-        addControl(bar, "+") { resize(1.18f) }
-        addControl(bar, "−") { resize(0.84f) }
-        val dragHandle = addControl(bar, "↕") { }
-        val barParams = FrameLayout.LayoutParams(-1, dp(36), Gravity.TOP)
-        frame.addView(bar, barParams)
-        dragHandle.setOnTouchListener { _, event ->
-            val lp = params ?: return@setOnTouchListener false
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> { dragX = event.rawX; dragY = event.rawY; startX = lp.x; startY = lp.y; true }
-                MotionEvent.ACTION_MOVE -> {
-                    lp.x = startX + (event.rawX - dragX).toInt()
-                    lp.y = startY + (event.rawY - dragY).toInt()
-                    root?.let { try { wm.updateViewLayout(it, lp) } catch (_: Exception) {} }
-                    true
-                }
-                else -> false
-            }
-        }
+
         val (w, h) = compactSize()
-        savedWidth = w; savedHeight = h
+        savedWidth = w
+        savedHeight = h
         val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             else WindowManager.LayoutParams.TYPE_PHONE
         params = WindowManager.LayoutParams(
@@ -119,61 +105,88 @@ class FloatingPlayerService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = 0; y = 0
+            x = 0
+            y = 0
         }
-        root = frame
-        wm.addView(frame, params)
+        root = surface
+        wm.addView(surface, params)
     }
 
-    private var dragX = 0f
-    private var dragY = 0f
-    private var startX = 0
-    private var startY = 0
-
-    private fun addControl(bar: LinearLayout, label: String, action: () -> Unit): TextView {
-        val button = TextView(this).apply {
-            text = label
-            textSize = 20f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(dp(10), 0, dp(10), 0)
-            setOnClickListener { action() }
+    private fun handleGesture(e: MotionEvent) {
+        val lp = params ?: return
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = e.rawX
+                downY = e.rawY
+                startX = lp.x
+                startY = lp.y
+                downTime = e.eventTime
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (e.pointerCount >= 2) {
+                    pinchDistance = span(e)
+                    pinchWidth = lp.width
+                }
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (e.pointerCount >= 2 && pinchDistance > 0f) {
+                    val ratio = span(e) / pinchDistance
+                    lp.width = (pinchWidth * ratio).toInt().coerceIn(dp(150), resources.displayMetrics.widthPixels)
+                    lp.height = lp.width * 9 / 16
+                    savedWidth = lp.width
+                    savedHeight = lp.height
+                    updateLayout()
+                } else if (e.eventTime - downTime > 360) {
+                    lp.x = startX + (e.rawX - downX).toInt()
+                    lp.y = startY + (e.rawY - downY).toInt()
+                    updateLayout()
+                }
+            }
+            MotionEvent.ACTION_POINTER_UP -> pinchDistance = 0f
+            MotionEvent.ACTION_UP -> {
+                val duration = e.eventTime - downTime
+                val dx = e.rawX - downX
+                val dy = e.rawY - downY
+                if (duration < 350 && kotlin.math.abs(dx) < dp(24) && kotlin.math.abs(dy) < dp(24)) {
+                    if (e.eventTime - lastTap < 320) toggleFullScreen()
+                    lastTap = e.eventTime
+                }
+                pinchDistance = 0f
+            }
         }
-        bar.addView(button, LinearLayout.LayoutParams(0, -1, 1f))
-        return button
+    }
+
+    private fun span(e: MotionEvent): Float {
+        if (e.pointerCount < 2) return 0f
+        return hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1))
     }
 
     private fun toggleFullScreen() {
         val lp = params ?: return
         if (!fullScreen) {
-            savedWidth = lp.width; savedHeight = lp.height
+            savedWidth = lp.width
+            savedHeight = lp.height
             lp.width = WindowManager.LayoutParams.MATCH_PARENT
             lp.height = WindowManager.LayoutParams.MATCH_PARENT
-            lp.gravity = Gravity.TOP or Gravity.START
-            lp.x = 0; lp.y = 0
+            lp.x = 0
+            lp.y = 0
             fullScreen = true
         } else {
-            lp.width = savedWidth.coerceAtLeast(dp(180))
-            lp.height = savedHeight.coerceAtLeast(dp(100))
-            lp.gravity = Gravity.TOP or Gravity.START
+            lp.width = savedWidth.coerceAtLeast(dp(150))
+            lp.height = savedHeight.coerceAtLeast(dp(84))
             fullScreen = false
         }
-        root?.let { try { wm.updateViewLayout(it, lp) } catch (_: Exception) {} }
+        updateLayout()
     }
 
-    private fun resize(factor: Float) {
-        if (fullScreen) return
-        val lp = params ?: return
-        lp.width = (lp.width * factor).toInt().coerceIn(dp(180), resources.displayMetrics.widthPixels)
-        lp.height = lp.width * 9 / 16
-        savedWidth = lp.width; savedHeight = lp.height
-        root?.let { try { wm.updateViewLayout(it, lp) } catch (_: Exception) {} }
+    private fun updateLayout() {
+        root?.let { try { wm.updateViewLayout(it, params) } catch (_: Exception) {} }
     }
 
     private fun compactSize(): Pair<Int, Int> {
         val dm = resources.displayMetrics
-        val w = (dm.widthPixels * 0.52f).toInt().coerceAtLeast(dp(180))
-        return w to (w * 9 / 16 + dp(36))
+        val w = (dm.widthPixels * 0.52f).toInt().coerceAtLeast(dp(150))
+        return w to (w * 9 / 16)
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
@@ -182,9 +195,11 @@ class FloatingPlayerService : Service() {
         super.onConfigurationChanged(newConfig)
         if (!fullScreen) {
             val (w, h) = compactSize()
-            params?.width = w; params?.height = h
-            savedWidth = w; savedHeight = h
-            root?.let { try { wm.updateViewLayout(it, params) } catch (_: Exception) {} }
+            params?.width = w
+            params?.height = h
+            savedWidth = w
+            savedHeight = h
+            updateLayout()
         }
     }
 
@@ -196,7 +211,8 @@ class FloatingPlayerService : Service() {
             player?.destroy()
         } catch (_: Exception) {}
         try { root?.let { wm.removeView(it) } } catch (_: Exception) {}
-        root = null; player = null
+        root = null
+        player = null
         stopForeground(true)
         super.onDestroy()
     }
