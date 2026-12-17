@@ -91,8 +91,15 @@ class MainActivity : Activity() {
                   v.__veloHooked=true;
                   v.addEventListener('play',function(){
                     try {
-                      // Do not rewrite YouTube's video DOM/CSS: doing so can detach
-                      // its compositor surface and leave a black overlay.
+                      // Hide page chrome only. Leave the video element, its size,
+                      // positioning and compositor-related styles untouched.
+                      var node=v;
+                      while(node && node!==document.body && node.parentElement){
+                        Array.from(node.parentElement.children).forEach(function(sibling){
+                          if(sibling!==node) sibling.style.setProperty('display','none','important');
+                        });
+                        node=node.parentElement;
+                      }
                       VeloPlayer.onVideoPlay(location.href, v.currentTime || 0);
                     } catch(e) {}
                   });
