@@ -91,15 +91,8 @@ class MainActivity : Activity() {
                   v.__veloHooked=true;
                   v.addEventListener('play',function(){
                     try {
-                      // Hide page chrome only. Leave the video element, its size,
-                      // positioning and compositor-related styles untouched.
-                      var node=v;
-                      while(node && node!==document.body && node.parentElement){
-                        Array.from(node.parentElement.children).forEach(function(sibling){
-                          if(sibling!==node) sibling.style.setProperty('display','none','important');
-                        });
-                        node=node.parentElement;
-                      }
+                      // Do not alter YouTube's DOM or video/compositor styles.
+                      // Moving a WebView with a live video is fragile; preserve its page intact.
                       VeloPlayer.onVideoPlay(location.href, v.currentTime || 0);
                     } catch(e) {}
                   });
