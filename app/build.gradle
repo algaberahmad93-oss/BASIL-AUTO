@@ -3,14 +3,14 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 android {
-    namespace 'com.basilauto.velofloat'
+    namespace 'com.basilauto.greenlitefloat'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.basilauto.velofloat'
+        applicationId 'com.basilauto.greenlitefloat'
         minSdk 23
         targetSdk 28
         versionCode 1
-        versionName '1.0.0'
+        versionName '1.0.0-lite'
         ndk { abiFilters 'armeabi-v7a' }
     }
     buildTypes { debug { }; release { minifyEnabled false } }
