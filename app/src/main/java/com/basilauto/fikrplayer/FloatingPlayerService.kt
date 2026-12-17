@@ -79,6 +79,12 @@ class FloatingPlayerService : Service() {
         web.onResume()
         web.resumeTimers()
         player = web
+        // WebView is the touch target, so listen here to see gestures while
+        // returning false keeps its own playback/search controls interactive.
+        web.setOnTouchListener { _, event ->
+            handleGesture(event)
+            false
+        }
 
         val surface = FrameLayout(this).apply {
             setBackgroundColor(Color.TRANSPARENT)
